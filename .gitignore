@@ -10,3 +10,6 @@ outputs/
 
 # frontend (generated)
 frontend/node_modules/
+
+# go build temp
+*.exe~
