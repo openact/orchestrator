@@ -11,7 +11,12 @@ Pop-Location
 
 Write-Host "=== Building backend (Go) ===" -ForegroundColor Cyan
 $version = (Get-Date -Format "yyyyMMdd")
-go build -ldflags "-s -w -X main.version=$version" -o orchestrator.exe ./cmd/orchestrator
+$ldflags = "-s -w -X main.version=$version"
+
+# GUI 版：无控制台窗口，双击直接打开网页界面（web UI）
+go build -ldflags "$ldflags -H windowsgui" -o orchestrator.exe ./cmd/orchestrator
+# CLI 版：有控制台窗口，用于 -headless 跑批 / 脚本 / CI
+go build -ldflags $ldflags -o orchestrator-cli.exe ./cmd/orchestrator
 
 Pop-Location
-Write-Host "Done: orchestrator.exe" -ForegroundColor Green
+Write-Host "Done: orchestrator.exe (GUI) + orchestrator-cli.exe (CLI)" -ForegroundColor Green

@@ -6,6 +6,7 @@
 # 打包前请先执行 .\build.ps1 生成 orchestrator.exe，否则会因缺文件而失败。
 app: orchestrator
 include:
-  - orchestrator.exe     # 编译产物（自包含单 exe，使用者无需编译）
-  - input                # 任务表模板目录（tasklist.csv）
-  - docs/manual.md       # 用户手册
+  - orchestrator.exe       # GUI 版：双击打开网页界面（无控制台窗口）
+  - orchestrator-cli.exe   # CLI 版：-headless 跑批 / 脚本
+  - input                  # 任务表模板目录（tasklist.csv）
+  - docs/manual.md         # 用户手册

@@ -325,6 +325,11 @@ func (s *Server) selectTasks(ids []string) []*core.Task {
 
 func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks []*core.Task, opts runner.Options) {
 	defer func() {
+		if r := recover(); r != nil {
+			msg := fmt.Sprintf("internal panic: %v", r)
+			log.Printf("%s", msg)
+			s.bus.Publish("log", map[string]any{"id": "orchestrator", "text": msg})
+		}
 		cancel()
 		s.mu.Lock()
 		s.running = false

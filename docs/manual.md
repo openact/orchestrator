@@ -19,11 +19,13 @@
 
 3. 浏览器打开后，在页面上勾选/运行任务、看实时日志。没有任务表也能打开，页面会提示错误；把 `tasklist.csv` 放进 `input/` 后重启即可。
 
-无浏览器环境跑批（headless）：
+无浏览器环境跑批（headless，用 CLI 版）：
 
 ```powershell
-.\orchestrator.exe -headless
+.\orchestrator-cli.exe -headless
 ```
+
+> **两个 exe**：`orchestrator.exe` 是 GUI 版（双击打开网页、无黑框）；`orchestrator-cli.exe` 是命令行版（`-headless` 跑批输出到控制台）。
 
 > **运行环境**：Windows（含 Server 2019）。Web UI 需要已装 Chrome；headless 跑批不需要浏览器。exe 为自包含，不依赖 VC++ / Node / WebView2 等任何运行时，拷过去就能用。
 
@@ -31,8 +33,8 @@
 
 | 模式 | 命令 | 说明 |
 |------|------|------|
-| Web UI | （默认） | 双击/直接运行即打开浏览器，地址 `127.0.0.1:8765` |
-| headless | `-headless` | 命令行一次性跑完所有启用任务，打印结果后退出，适合脚本/CI/定时任务 |
+| Web UI | `orchestrator.exe`（默认） | 双击即打开浏览器，地址 `127.0.0.1:8765`，无控制台窗口 |
+| headless | `orchestrator-cli.exe -headless` | 命令行一次性跑完所有启用任务，打印结果后退出，适合脚本/CI/定时任务 |
 
 ## 4. 命令行参数
 
@@ -53,10 +55,10 @@
 
 ```powershell
 # 只跑 T01、T03
-.\orchestrator.exe -headless -run T01,T03
+.\orchestrator-cli.exe -headless -run T01,T03
 
 # 用别的任务表，4 路并发，每任务最多 10 分钟
-.\orchestrator.exe -headless -tasklist C:\tasks\batch2.csv -jobs 4 -timeout 10m
+.\orchestrator-cli.exe -headless -tasklist C:\tasks\batch2.csv -jobs 4 -timeout 10m
 ```
 
 ## 5. 任务表 CSV 格式
@@ -107,7 +109,7 @@ false,T02,EV 模型,,C:\app\modelValuationEV.exe,,,,,C:\out\ev1,,,,,
 
 | 现象 | 处理 |
 |------|------|
-| 双击没反应 / 打开的是 IE11 | 目标机需装 Chrome；程序会优先用 Chrome 打开。无 Chrome 时用 `-no-browser` + 手动浏览器，或用 `-headless` 跑批 |
+| 双击没反应 / 打开的是 IE11 | 目标机需装 Chrome；程序会优先用 Chrome 打开。无 Chrome 时用 `-no-browser` + 手动浏览器，或用 `orchestrator-cli.exe -headless` 跑批 |
 | 提示 `invalid task: task "T01": app not found` | `APP_PATH` 路径不存在或拼写错误 |
 | 任务一直"running" | 程序可能卡死；加 `-timeout` 限制，或 `⏹ Stop` |
 | `EXTRA_ARGS` 里带空格的路径被拆开 | 用双引号包裹，如 `-path "C:\My Data\a.csv"` |
