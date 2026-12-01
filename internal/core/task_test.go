@@ -25,11 +25,13 @@ func TestValidate(t *testing.T) {
 	}
 
 	cases := map[string]*Task{
-		"missing id":   {TaskName: "x", AppPath: exe, OutputDir: "out"},
-		"missing name": {ID: "T01", AppPath: exe, OutputDir: "out"},
-		"missing app":  {ID: "T01", TaskName: "x", OutputDir: "out"},
-		"missing out":  {ID: "T01", TaskName: "x", AppPath: exe},
-		"app not exist": {ID: "T01", TaskName: "x", AppPath: missing, OutputDir: "out"},
+		"missing id":     {TaskName: "x", AppPath: exe, OutputDir: "out"},
+		"missing name":   {ID: "T01", AppPath: exe, OutputDir: "out"},
+		"missing app":    {ID: "T01", TaskName: "x", OutputDir: "out"},
+		"missing out":    {ID: "T01", TaskName: "x", AppPath: exe},
+		"app not exist":  {ID: "T01", TaskName: "x", AppPath: missing, OutputDir: "out"},
+		"placeholder app": {ID: "T01", TaskName: "x", AppPath: "<APP_PATH>", OutputDir: "out"},
+		"placeholder out": {ID: "T01", TaskName: "x", AppPath: exe, OutputDir: "<OUTPUT_DIR>"},
 	}
 	for name, tk := range cases {
 		if err := tk.Validate(); err == nil {

@@ -5,6 +5,7 @@ package core
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // Task represents a single runnable task (one row in a tasklist CSV).
@@ -46,8 +47,14 @@ func (t *Task) Validate() error {
 	if t.AppPath == "" {
 		return fmt.Errorf("task %q: APP_PATH is required", t.ID)
 	}
+	if strings.ContainsAny(t.AppPath, "<>") {
+		return fmt.Errorf("task %q: APP_PATH %q looks like a placeholder — set it to a real executable path", t.ID, t.AppPath)
+	}
 	if t.OutputDir == "" {
 		return fmt.Errorf("task %q: OUTPUT_DIR is required", t.ID)
+	}
+	if strings.ContainsAny(t.OutputDir, "<>") {
+		return fmt.Errorf("task %q: OUTPUT_DIR %q looks like a placeholder — set it to a real directory", t.ID, t.OutputDir)
 	}
 	info, err := os.Stat(t.AppPath)
 	if err != nil {

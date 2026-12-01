@@ -93,7 +93,8 @@ func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeo
 
 	tasks := selectTasks(tl.Tasks, runIDs)
 	if len(tasks) == 0 {
-		fmt.Printf("⚠️  no tasks to run (tasklist: %s)\n", csvPath)
+		fmt.Printf("⚠️  no enabled tasks in %s\n", csvPath)
+		fmt.Println("   编辑该 CSV 添加并启用任务，或运行 `orchestrator -serve` 在网页界面添加。")
 		os.Exit(1)
 	}
 	for _, t := range tasks {
