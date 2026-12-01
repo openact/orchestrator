@@ -28,9 +28,9 @@ app/orchestrator/
 
 ## 3. 技术栈
 
-- 后端：Go（`go 1.26`+），依赖 `github.com/openact/kit`（CLI flags/路径解析，**私有库**）、`github.com/jszwec/csvutil`、`golang.org/x/sys/windows`（Job 对象）。
+- 后端：Go（`go 1.26`+），依赖 `github.com/openact/kit`（CLI flags/路径解析）、`github.com/jszwec/csvutil`、`golang.org/x/sys/windows`（Job 对象）。
 - 前端：Vue 3 + Vite + TypeScript，构建产物用 `go:embed` 打进 exe，运行时不需要 Node。
-- 私有依赖已 vendor：`vendor/` 已提交，仓库可脱离网络/私有权限直接 `go build` / `go test`（Go 自动使用 vendor）。更新 kit 后重跑 `go mod vendor` 刷新。
+- 工作区：本仓库在 monorepo `C:\dev\openact\go.work` 内，`kit` 解析到本地源码。
 
 ## 4. 编译
 
@@ -71,7 +71,6 @@ go build -ldflags "-s -w -X main.version=$version" -o orchestrator.exe ./cmd/orc
 
 - 前端产物 `internal/web/static/`（固定文件名 `assets/index.js` / `assets/index.css`）**已提交到仓库**，克隆后可直接 `go build` / `go test`，无需先装 npm。改前端后重跑 `build.ps1` 即可刷新它。
 - `build.ps1` 使用 `npm install`（首次生成 `package-lock.json`）；CI 中可改用 `npm ci`。
-- kit 为私有库，已 `go mod vendor` 到 `vendor/` 并提交；更新 kit 依赖后执行 `go mod vendor` 再提交。
 
 ## 5. 发布 / 部署（发布模型）
 
