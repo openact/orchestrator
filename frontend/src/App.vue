@@ -9,7 +9,7 @@ import LogPanel from './components/LogPanel.vue'
 import TaskModal from './components/TaskModal.vue'
 
 const orch = useOrchestrator()
-const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, refresh, run, stop, activate, remove, addTask, updateTask, removeTask, onEvent } = orch
+const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, refresh, run, stop, activate, remove, addTask, updateTask, removeTask, onEvent } = orch
 
 const parallelism = ref(1)
 const failFast = ref(false)
@@ -45,6 +45,7 @@ onMounted(refresh)
   <div class="app">
     <header class="titlebar">📌 orchestrator</header>
     <main class="content">
+      <div v-if="loadError" class="load-error">⚠️ {{ loadError }}</div>
       <section class="card">
         <TaskListSelector :lists="lists" :active="activeList" @activate="activate" @remove="remove" />
       </section>
@@ -72,6 +73,7 @@ onMounted(refresh)
 
 <style scoped>
 .notice { color: #a06a00; font-size: 12px; }
+.load-error { background: #feefef; border: 1px solid #f2b8b8; color: #8f1d1d; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
 .ctl { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text2); }
 .ctl input[type='number'] { width: 48px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; }
 .table-head { display: flex; justify-content: flex-end; }

@@ -14,6 +14,7 @@ export function useOrchestrator() {
   const logs = ref<LogLine[]>([])
   const progress = ref('')
   const notice = ref('')
+  const loadError = ref('')
 
   function pushLog(id: string, text: string, level: LogLine['level']) {
     logs.value.push({ id, text, level })
@@ -24,10 +25,11 @@ export function useOrchestrator() {
 
   async function refresh() {
     try {
-      const [t, l] = await Promise.all([api.tasks(), api.lists()])
+      const [t, l, s] = await Promise.all([api.tasks(), api.lists(), api.state()])
       tasks.value = t
       lists.value = l.lists
       activeList.value = l.active
+      loadError.value = s.error || ''
     } catch (e) {
       notice.value = 'load failed: ' + (e as Error).message
     }
@@ -127,7 +129,7 @@ export function useOrchestrator() {
   }
 
   return {
-    tasks, lists, activeList, running, statuses, durations, logs, progress, notice,
+    tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError,
     refresh, run, stop, activate, remove, save, addTask, updateTask, removeTask, onEvent,
   }
 }

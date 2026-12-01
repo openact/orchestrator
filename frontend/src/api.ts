@@ -9,6 +9,7 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   tasks: () => json<Task[]>('/api/tasks'),
   lists: () => json<{ active: string; lists: TasklistEntry[] }>('/api/lists'),
+  state: () => json<{ running: boolean; error: string }>('/api/state'),
   run: (parallelism: number, failFast: boolean) => json<{ started: boolean; count: number }>('/api/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -1,5 +1,5 @@
-// Command orchestrator is the entrypoint: headless run (default) or web
-// server (-serve). It loads a tasklist CSV and runs selected tasks.
+// Command orchestrator is the entrypoint: web UI (default) or headless run
+// (-headless). It loads a tasklist CSV and runs selected tasks.
 package main
 
 import (
@@ -25,9 +25,9 @@ var version = "dev"
 func main() {
 	common := cli.RegisterCommonFlags()
 	showVersion := flag.Bool("version", false, "print version and exit")
-	serve := flag.Bool("serve", false, "start HTTP server (web UI)")
-	addr := flag.String("addr", "127.0.0.1:8765", "HTTP listen address (with -serve)")
-	noBrowser := flag.Bool("no-browser", false, "do not open browser (with -serve)")
+	runHeadless := flag.Bool("headless", false, "run tasks and exit (no web UI)")
+	addr := flag.String("addr", "127.0.0.1:8765", "HTTP listen address")
+	noBrowser := flag.Bool("no-browser", false, "do not open browser")
 	runIDs := flag.String("run", "", "comma-separated task IDs to run (default: all enabled)")
 	tasklist := flag.String("tasklist", "", "tasklist CSV path (default: <input-dir>/tasklist.csv)")
 	jobs := flag.Int("jobs", 1, "number of tasks to run concurrently (1 = sequential)")
@@ -44,11 +44,11 @@ func main() {
 		fatalf("resolve paths: %v", err)
 	}
 
-	if *serve {
-		serveMode(paths, *addr, !*noBrowser)
+	if *runHeadless {
+		headless(paths, *runIDs, *tasklist, *jobs, *timeout)
 		return
 	}
-	headless(paths, *runIDs, *tasklist, *jobs, *timeout)
+	serveMode(paths, *addr, !*noBrowser)
 }
 
 func serveMode(paths *cli.ResolvedPaths, addr string, openBrowser bool) {
@@ -56,17 +56,17 @@ func serveMode(paths *cli.ResolvedPaths, addr string, openBrowser bool) {
 	_ = reg.Scan(paths.InputDir)
 
 	csvPath := filepath.Join(paths.InputDir, core.TasklistFilename)
-	var tasks []*core.Task
+	srv := web.New(nil, paths.OutputDir, reg)
 	if tl, err := core.LoadTasklist(csvPath); err == nil {
-		tasks = tl.Tasks
 		reg.Upsert(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
 		reg.SetActive(tl.Path)
+		srv.SetTasks(tl.Tasks)
 	} else {
-		fmt.Printf("⚠️  no default tasklist: %v\n", err)
+		srv.SetLoadError(err.Error())
 	}
 	_ = reg.Save()
 
-	if err := web.Serve(addr, web.New(tasks, paths.OutputDir, reg), openBrowser); err != nil {
+	if err := web.Serve(addr, srv, openBrowser); err != nil {
 		fatalf("serve: %v", err)
 	}
 }
@@ -94,7 +94,7 @@ func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeo
 	tasks := selectTasks(tl.Tasks, runIDs)
 	if len(tasks) == 0 {
 		fmt.Printf("⚠️  no enabled tasks in %s\n", csvPath)
-		fmt.Println("   编辑该 CSV 添加并启用任务，或运行 `orchestrator -serve` 在网页界面添加。")
+		fmt.Println("   编辑该 CSV 添加并启用任务，或运行 `orchestrator`（不带参数）打开网页界面添加。")
 		os.Exit(1)
 	}
 	for _, t := range tasks {

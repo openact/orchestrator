@@ -37,6 +37,7 @@ type Server struct {
 	registry  *store.Registry
 	bus       *events.Bus
 	running   bool
+	loadError string
 	cancel    context.CancelFunc
 }
 
@@ -54,6 +55,14 @@ func New(tasks []*core.Task, outputDir string, registry *store.Registry) *Server
 func (s *Server) SetTasks(tasks []*core.Task) {
 	s.mu.Lock()
 	s.tasks = tasks
+	s.mu.Unlock()
+}
+
+// SetLoadError records the tasklist load error (empty = none), surfaced via
+// /api/state so the UI can show it.
+func (s *Server) SetLoadError(err string) {
+	s.mu.Lock()
+	s.loadError = err
 	s.mu.Unlock()
 }
 
@@ -145,7 +154,10 @@ func (s *Server) activeCSVPath() string {
 }
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"running": s.isRunning()})
+	s.mu.Lock()
+	loadErr := s.loadError
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"running": s.isRunning(), "error": loadErr})
 }
 
 func (s *Server) handleLists(w http.ResponseWriter, r *http.Request) {

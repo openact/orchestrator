@@ -11,7 +11,7 @@
 ```
 app/orchestrator/
 ├── build.ps1               一键构建（前端 + 后端）
-├── cmd/orchestrator/main.go   入口：headless（默认）或 -serve（Web）
+├── cmd/orchestrator/main.go   入口：Web UI（默认）或 -headless（跑批）
 ├── frontend/               Vue3 + Vite + TypeScript（构建产物 → internal/web/static）
 ├── internal/
 │   ├── core/               纯领域：Task / Tasklist / BuildArgs / CSV 读写（BOM + 原子写）
@@ -91,8 +91,8 @@ go build -ldflags "-s -w -X main.version=$version" -o orchestrator.exe ./cmd/orc
 2. 准备输入目录：默认 `input/tasklist.csv`（可用 `-input-dir` 指定其它目录）。
 3. 拷贝被调度的**模型 exe**（任务表里 `APP_PATH` 指向的程序）及其数据/配置目录到目标机。
 4. 运行：
-   - **Web UI**：`orchestrator.exe -serve`（会启动浏览器；需目标机已装 Chrome）。
-   - **无浏览器/批处理**：`orchestrator.exe`（headless，默认模式）。
+   - **Web UI（默认）**：`orchestrator.exe`（会启动浏览器；需目标机已装 Chrome）。
+   - **无浏览器/批处理**：`orchestrator.exe -headless`。
 
 目标机只需自带组件 + Chrome；headless 路径连浏览器都不需要。
 
@@ -102,7 +102,7 @@ Server 2019 默认浏览器可能是 IE11（跑不动 Vue SPA）。程序启动�
 
 ### 5.4 GUI 无控制台变体（可选）
 
-当前 `orchestrator.exe` 带控制台窗口（headless 输出需要）。若需要双击无黑框的 GUI 版本，可加 `-H windowsgui` 单独编译一个 GUI 变体；注意该变体看不到 headless 的 stdout，仅适合 `-serve` 场景：
+当前 `orchestrator.exe` 带控制台窗口（headless 输出需要）。若需要双击无黑框的 GUI 版本，可加 `-H windowsgui` 单独编译一个 GUI 变体；注意该变体看不到 headless 的 stdout，仅适合默认 Web UI 场景：
 
 ```powershell
 go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator-gui.exe ./cmd/orchestrator

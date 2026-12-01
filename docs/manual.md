@@ -11,18 +11,18 @@
 使用者拿到的是**编译好的 `orchestrator.exe`**——无需自己编译，也无需安装任何运行时，直接运行即可。
 
 1. 把 `orchestrator.exe` 放到任意目录，准备任务表 `input/tasklist.csv`（格式见 §4）。
-2. 启动 Web UI：
-
-```powershell
-.\orchestrator.exe -serve
-```
-
-3. 浏览器自动打开（Chrome），在页面上勾选/运行任务、看实时日志。
-
-无浏览器环境直接跑批（headless，默认模式）：
+2. 双击或运行 `orchestrator.exe`，自动打开网页界面：
 
 ```powershell
 .\orchestrator.exe
+```
+
+3. 浏览器打开后，在页面上勾选/运行任务、看实时日志。没有任务表也能打开，页面会提示错误；把 `tasklist.csv` 放进 `input/` 后重启即可。
+
+无浏览器环境跑批（headless）：
+
+```powershell
+.\orchestrator.exe -headless
 ```
 
 > **运行环境**：Windows（含 Server 2019）。Web UI 需要已装 Chrome；headless 跑批不需要浏览器。exe 为自包含，不依赖 VC++ / Node / WebView2 等任何运行时，拷过去就能用。
@@ -31,14 +31,14 @@
 
 | 模式 | 命令 | 说明 |
 |------|------|------|
-| Web UI | `-serve` | 浏览器操作，默认地址 `127.0.0.1:8765` |
-| headless | （默认） | 命令行一次性跑完所有启用任务，打印结果后退出，适合脚本/CI/定时任务 |
+| Web UI | （默认） | 双击/直接运行即打开浏览器，地址 `127.0.0.1:8765` |
+| headless | `-headless` | 命令行一次性跑完所有启用任务，打印结果后退出，适合脚本/CI/定时任务 |
 
 ## 4. 命令行参数
 
 | 参数 | 默认 | 说明 |
 |------|------|------|
-| `-serve` | 关 | 启动 Web 服务器 |
+| `-headless` | 关 | 跑批模式（不打开网页，跑完退出） |
 | `-addr` | `127.0.0.1:8765` | Web 监听地址 |
 | `-no-browser` | 关 | 不自动打开浏览器 |
 | `-run` | 空 | 只跑指定任务 ID（逗号分隔），空 = 全部启用 |
@@ -53,10 +53,10 @@
 
 ```powershell
 # 只跑 T01、T03
-.\orchestrator.exe -run T01,T03
+.\orchestrator.exe -headless -run T01,T03
 
 # 用别的任务表，4 路并发，每任务最多 10 分钟
-.\orchestrator.exe -tasklist C:\tasks\batch2.csv -jobs 4 -timeout 10m
+.\orchestrator.exe -headless -tasklist C:\tasks\batch2.csv -jobs 4 -timeout 10m
 ```
 
 ## 5. 任务表 CSV 格式
@@ -107,7 +107,7 @@ false,T02,EV 模型,,C:\app\modelValuationEV.exe,,,,,C:\out\ev1,,,,,
 
 | 现象 | 处理 |
 |------|------|
-| `-serve` 双击没反应 / 打开的是 IE11 | 目标机需装 Chrome；程序会优先用 Chrome 打开。无 Chrome 时用 `-no-browser` + 手动浏览器，或改用 headless |
+| 双击没反应 / 打开的是 IE11 | 目标机需装 Chrome；程序会优先用 Chrome 打开。无 Chrome 时用 `-no-browser` + 手动浏览器，或用 `-headless` 跑批 |
 | 提示 `invalid task: task "T01": app not found` | `APP_PATH` 路径不存在或拼写错误 |
 | 任务一直"running" | 程序可能卡死；加 `-timeout` 限制，或 `⏹ Stop` |
 | `EXTRA_ARGS` 里带空格的路径被拆开 | 用双引号包裹，如 `-path "C:\My Data\a.csv"` |
