@@ -5,6 +5,7 @@ import type { ServerEvent } from './types'
 export function useSSE(onEvent: (ev: ServerEvent) => void): () => void {
   let es: EventSource | null = null
   let stopped = false
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 
   function connect() {
     if (stopped) return
@@ -19,13 +20,14 @@ export function useSSE(onEvent: (ev: ServerEvent) => void): () => void {
     es.onerror = () => {
       es?.close()
       es = null
-      setTimeout(connect, 2000)
+      if (!stopped) reconnectTimer = setTimeout(connect, 2000)
     }
   }
 
   connect()
   return () => {
     stopped = true
+    clearTimeout(reconnectTimer)
     es?.close()
   }
 }

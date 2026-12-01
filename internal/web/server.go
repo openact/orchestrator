@@ -10,11 +10,8 @@ import (
 	"io"
 	"io/fs"
 	"log"
-	"net"
 	"net/http"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -39,6 +36,8 @@ type Server struct {
 	running   bool
 	loadError string
 	cancel    context.CancelFunc
+	closing   bool
+	shutdown  chan struct{}
 }
 
 // New creates a Server over an initial tasklist. outputDir, when non-empty,
@@ -48,7 +47,7 @@ func New(tasks []*core.Task, outputDir string, registry *store.Registry) *Server
 	if tasks == nil {
 		tasks = []*core.Task{}
 	}
-	return &Server{tasks: tasks, outputDir: outputDir, registry: registry, bus: events.New(256)}
+	return &Server{tasks: tasks, outputDir: outputDir, registry: registry, bus: events.New(256), shutdown: make(chan struct{})}
 }
 
 // SetTasks replaces the tasklist (used when a tasklist is (re)loaded).
@@ -75,6 +74,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/state", s.handleState)
 	mux.HandleFunc("/api/run", s.handleRun)
 	mux.HandleFunc("/api/stop", s.handleStop)
+	mux.HandleFunc("/api/shutdown", s.handleShutdown)
 	mux.HandleFunc("/api/events", s.handleEvents)
 	mux.HandleFunc("/api/lists", s.handleLists)
 	mux.HandleFunc("/api/lists/activate", s.handleListActivate)
@@ -258,6 +258,11 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.mu.Lock()
+	if s.closing {
+		s.mu.Unlock()
+		http.Error(w, "orchestrator is shutting down", http.StatusServiceUnavailable)
+		return
+	}
 	if s.running {
 		s.mu.Unlock()
 		http.Error(w, "already running", http.StatusConflict)
@@ -432,6 +437,9 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		case <-r.Context().Done():
 			return
+		case <-s.shutdown:
+			writeSSE(w, flusher, "shutdown", map[string]any{})
+			return
 		}
 	}
 }
@@ -484,47 +492,4 @@ func tasklistPath(tasks []*core.Task) string {
 		return tasks[0].SourceFile
 	}
 	return ""
-}
-
-// Serve listens on addr and serves the web UI, optionally opening a browser.
-func Serve(addr string, srv *Server, openBrowser bool) error {
-	ln, err := net.Listen("tcp", addr)
-	if err != nil {
-		return err
-	}
-	url := "http://" + ln.Addr().String()
-	log.Printf("orchestrator web UI → %s", url)
-	if openBrowser {
-		go func() {
-			time.Sleep(300 * time.Millisecond)
-			openURL(url)
-		}()
-	}
-	return http.Serve(ln, srv.Handler())
-}
-
-func openURL(url string) {
-	// Prefer Chrome explicitly: on Server 2019 the default browser may be
-	// IE11, which cannot run the Vue SPA.
-	for _, p := range chromeCandidates() {
-		if _, err := os.Stat(p); err == nil {
-			_ = exec.Command(p, url).Run()
-			return
-		}
-	}
-	_ = exec.Command("cmd", "/c", "start", url).Run()
-}
-
-func chromeCandidates() []string {
-	var out []string
-	for _, base := range []string{
-		os.Getenv("ProgramFiles"),
-		os.Getenv("ProgramFiles(x86)"),
-		os.Getenv("LocalAppData"),
-	} {
-		if base != "" {
-			out = append(out, filepath.Join(base, "Google", "Chrome", "Application", "chrome.exe"))
-		}
-	}
-	return out
 }

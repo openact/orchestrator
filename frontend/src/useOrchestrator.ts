@@ -15,6 +15,8 @@ export function useOrchestrator() {
   const progress = ref('')
   const notice = ref('')
   const loadError = ref('')
+  const exiting = ref(false)
+  const exited = ref(false)
 
   function pushLog(id: string, text: string, level: LogLine['level']) {
     logs.value.push({ id, text, level })
@@ -52,6 +54,20 @@ export function useOrchestrator() {
       await api.stop()
     } catch (e) {
       notice.value = (e as Error).message
+    }
+  }
+
+  async function shutdown() {
+    if (running.value || exiting.value || exited.value) return
+    if (!window.confirm('Exit Orchestrator? This stops the background service for all open tabs.')) return
+    exiting.value = true
+    try {
+      await api.shutdown()
+      exited.value = true
+    } catch (e) {
+      notice.value = (e as Error).message
+    } finally {
+      exiting.value = false
     }
   }
 
@@ -139,11 +155,14 @@ export function useOrchestrator() {
       case 'csvReloaded':
         void refresh()
         break
+      case 'shutdown':
+        exited.value = true
+        break
     }
   }
 
   return {
-    tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError,
-    refresh, run, stop, activate, remove, save, addTask, updateTask, removeTask, clearLogs, onEvent,
+    tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError, exiting, exited,
+    refresh, run, stop, shutdown, activate, remove, save, addTask, updateTask, removeTask, clearLogs, onEvent,
   }
 }

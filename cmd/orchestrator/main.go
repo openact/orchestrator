@@ -52,21 +52,23 @@ func main() {
 }
 
 func serveMode(paths *cli.ResolvedPaths, addr string, openBrowser bool) {
-	reg := loadRegistry(paths.OutputDir)
-	_ = reg.Scan(paths.InputDir)
+	workspace := web.Workspace{InputDir: paths.InputDir, OutputDir: paths.OutputDir}
+	if err := web.Serve(addr, workspace, openBrowser, func() *web.Server {
+		reg := loadRegistry(paths.OutputDir)
+		_ = reg.Scan(paths.InputDir)
 
-	csvPath := filepath.Join(paths.InputDir, core.TasklistFilename)
-	srv := web.New(nil, paths.OutputDir, reg)
-	if tl, err := core.LoadTasklist(csvPath); err == nil {
-		reg.Upsert(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
-		reg.SetActive(tl.Path)
-		srv.SetTasks(tl.Tasks)
-	} else {
-		srv.SetLoadError(err.Error())
-	}
-	_ = reg.Save()
-
-	if err := web.Serve(addr, srv, openBrowser); err != nil {
+		csvPath := filepath.Join(paths.InputDir, core.TasklistFilename)
+		srv := web.New(nil, paths.OutputDir, reg)
+		if tl, err := core.LoadTasklist(csvPath); err == nil {
+			reg.Upsert(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
+			reg.SetActive(tl.Path)
+			srv.SetTasks(tl.Tasks)
+		} else {
+			srv.SetLoadError(err.Error())
+		}
+		_ = reg.Save()
+		return srv
+	}); err != nil {
 		fatalf("serve: %v", err)
 	}
 }

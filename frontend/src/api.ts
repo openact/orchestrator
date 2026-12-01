@@ -25,6 +25,10 @@ export const api = {
     body: JSON.stringify({ parallelism, failFast }),
   }),
   stop: () => json<{ stopping: boolean }>('/api/stop', { method: 'POST' }),
+  shutdown: () => json<{ shuttingDown: boolean }>('/api/shutdown', {
+    method: 'POST',
+    headers: { 'X-Orchestrator-Client': 'web' },
+  }),
   saveTasks: (tasks: Task[]) => json<{ status: string; count: number }>('/api/tasks', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

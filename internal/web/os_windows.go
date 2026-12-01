@@ -3,6 +3,7 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +14,10 @@ import (
 
 	"golang.org/x/sys/windows"
 )
+
+func addressInUse(err error) bool {
+	return errors.Is(err, windows.WSAEADDRINUSE)
+}
 
 var (
 	coCreateInstance            = windows.NewLazySystemDLL("ole32.dll").NewProc("CoCreateInstance")

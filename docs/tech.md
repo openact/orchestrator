@@ -71,6 +71,7 @@ go build -ldflags "-s -w -X main.version=$version" -o orchestrator.exe ./cmd/orc
 
 - 前端产物 `internal/web/static/`（固定文件名 `assets/index.js` / `assets/index.css`）**已提交到仓库**，克隆后可直接 `go build` / `go test`，无需先装 npm。改前端后重跑 `build.ps1` 即可刷新它。
 - `build.ps1` 使用 `npm install`（首次生成 `package-lock.json`）；CI 中可改用 `npm ci`。
+- 构建前及前端构建后，脚本检查 GUI/CLI EXE 及各自的 `exe~` 是否可写。运行中的映像或其他文件锁会让构建提前失败，提示先退出程序；不会自动结束进程。各构建步骤失败时立即报错，并恢复原工作目录。
 
 ## 5. 发布 / 部署（发布模型）
 
@@ -117,6 +118,8 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 - **日志**（`internal/logfile`）：懒创建于 run 开始时，路径 `output/YYYYMMDD/<tasklist>_HHMMSSmmm.log`，毫秒后缀防同秒碰撞。
 - **任务身份**：`Task.Key()` = `SourceFile|ID` 复合键，跨任务表稳定。
 - **原生浏览对话框**（`internal/web/os_windows.go`）：直接使用 Windows COM `IFileOpenDialog`，目录选择设置 `FOS_PICKFOLDERS`，不依赖 PowerShell/WinForms。COM 初始化、对话框调用及释放固定在同一 OS 线程；`SetFolder` 强制定位当前字段路径，空值和相对值以 exe 所在目录为基准。取消返回空路径，其余 HRESULT 错误通过 HTTP 和前端提示显示。
+- **Web 生命周期**（`internal/web/serve.go`）：先获取监听端口，再加载/保存工作区，防止第二次启动覆盖已有实例的任务表状态。端口占用时，通过 `/api/instance` 校验应用、协议、EXE 路径和输入/输出目录，仅复用匹配实例；探测超时为 1 秒，不使用代理、不跟随重定向。浏览器启动不等待浏览器进程退出。
+- **显式退出**：`POST /api/shutdown` 在与启动任务相同的互斥锁下检查空闲状态，标记退出后拒绝新任务。退出通道让所有 SSE 返回 `shutdown` 事件并结束，`http.Server.Shutdown` 最多等待 5 秒；超时则关闭连接并返回错误。`Serve` 等待关闭完成后返回，主进程随之退出。前端收到退出事件或退出请求成功后停止 SSE 重连。关闭浏览器本身不触发退出。
 
 ## 7. HTTP API 速查
 
@@ -127,12 +130,14 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 | GET | `/api/state` | `{running}` |
 | POST | `/api/run` | 运行（body：`ids`/`parallelism`/`failFast`/`timeoutSecs`） |
 | POST | `/api/stop` | 停止当前 run |
+| POST | `/api/shutdown` | 空闲时退出后台；运行中返回 409；需 `X-Orchestrator-Client: web`，有 Origin 时必须同源 |
+| GET | `/api/instance` | 实例协议、EXE 路径和输入/输出目录；退出中返回 503 |
 | GET | `/api/events` | SSE 事件流 |
 | GET | `/api/lists` | `{active, lists}` |
 | POST | `/api/lists/activate` | 加载并切换任务表（body：`{path}`） |
 | DELETE | `/api/lists/remove?path=` | 注销任务表（不删文件） |
 
-SSE 事件类型：`snapshot`、`start`、`progress`、`taskStatus`（running/done/failed/stopped/skipped）、`log`、`logfile`、`done`、`csvReloaded`。
+SSE 事件类型：`snapshot`、`start`、`progress`、`taskStatus`（running/done/failed/stopped/skipped）、`log`、`logfile`、`done`、`csvReloaded`、`shutdown`。
 
 ## 8. 测试
 

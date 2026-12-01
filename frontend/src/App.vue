@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Task } from './types'
 import { useOrchestrator } from './useOrchestrator'
 import { useSSE } from './sse'
@@ -9,7 +9,8 @@ import LogPanel from './components/LogPanel.vue'
 import TaskModal from './components/TaskModal.vue'
 
 const orch = useOrchestrator()
-const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, refresh, run, stop, activate, remove, addTask, updateTask, removeTask, clearLogs, onEvent } = orch
+const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, refresh, run, stop, shutdown, activate, remove, addTask, updateTask, removeTask, clearLogs, onEvent } = orch
+const busy = computed(() => running.value || exiting.value || exited.value)
 
 const parallelism = ref(1)
 const failFast = ref(false)
@@ -60,7 +61,14 @@ function onSave(task: Task) {
   editing.value = null
 }
 
-useSSE(onEvent)
+const disconnect = useSSE(onEvent)
+watch(exited, (value) => {
+  if (value) {
+    disconnect()
+    editing.value = null
+  }
+})
+onUnmounted(disconnect)
 onMounted(refresh)
 </script>
 
@@ -69,15 +77,19 @@ onMounted(refresh)
     <header class="titlebar">
       <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="brand"><strong>Orchestrator</strong><span>MODEL RUN WORKSPACE</span></div>
-      <span class="session-state" :class="{ active: running }"><i></i>{{ running ? 'Run in progress' : 'Ready' }}</span>
+      <span class="session-state" :class="{ active: running }"><i></i>{{ exited ? 'Exited' : exiting ? 'Exiting' : running ? 'Run in progress' : 'Ready' }}</span>
+      <button class="danger" :disabled="busy" :title="running ? 'Stop the running tasks before exiting' : 'Stop the background service'" @click="shutdown()">Exit program</button>
     </header>
 
-    <main class="content">
+    <main v-if="exited" class="content">
+      <div class="notice" role="status">Orchestrator is shutting down. You can close this tab.</div>
+    </main>
+    <main v-else class="content">
       <div v-if="loadError" class="load-error" role="alert">{{ loadError }}</div>
       <div v-if="notice" class="notice" role="status">{{ notice }}</div>
 
       <section class="card card-file">
-        <TaskListSelector :lists="lists" :active="activeList" :disabled="running" @activate="activate" @remove="remove" />
+        <TaskListSelector :lists="lists" :active="activeList" :disabled="busy" @activate="activate" @remove="remove" />
       </section>
 
       <section class="overview" aria-label="Task summary">
@@ -91,17 +103,17 @@ onMounted(refresh)
         <section class="queue card" aria-labelledby="queue-title">
           <div class="section-head">
             <div><h1 id="queue-title">Task queue <span class="count">{{ tasks.length }}</span></h1><p>Configure your tasks, then run all enabled models.</p></div>
-            <button :disabled="running" @click="openAdd()">＋ Add Task</button>
+            <button :disabled="busy" @click="openAdd()">＋ Add Task</button>
           </div>
           <form class="runbar" @submit.prevent="run(parallelism, failFast)">
-            <button class="primary" type="submit" :disabled="running || enabledCount === 0 || !!loadError">▶ Run enabled</button>
+            <button class="primary" type="submit" :disabled="busy || enabledCount === 0 || !!loadError">▶ Run enabled</button>
             <button class="stop-btn" type="button" :disabled="!running" @click="stop()">■ Stop</button>
             <span class="toolbar-divider" aria-hidden="true"></span>
-            <label class="ctl">Parallel jobs <input type="number" v-model.number="parallelism" min="1" max="64" required :disabled="running" /></label>
-            <label class="ctl" title="Stop the run when a task fails"><input type="checkbox" v-model="failFast" :disabled="running" /> Stop on failure</label>
+            <label class="ctl">Parallel jobs <input type="number" v-model.number="parallelism" min="1" max="64" required :disabled="busy" /></label>
+            <label class="ctl" title="Stop the run when a task fails"><input type="checkbox" v-model="failFast" :disabled="busy" /> Stop on failure</label>
             <span class="progress" role="status">{{ progress || (running ? 'Running…' : 'All set to run') }}</span>
           </form>
-          <TaskTable :tasks="tasks" :statuses="statuses" :durations="durations" :disabled="running"
+          <TaskTable :tasks="tasks" :statuses="statuses" :durations="durations" :disabled="busy"
             @edit="openEdit" @remove="removeTask" @toggle="(index) => updateTask(index, { ...tasks[index], enabled: !tasks[index].enabled })" />
         </section>
         <div class="resize-handle" :class="{ dragging: resizing }" role="separator" aria-label="Resize execution log"

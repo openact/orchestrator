@@ -2,7 +2,14 @@
 
 package web
 
-import "errors"
+import (
+	"errors"
+	"syscall"
+)
+
+func addressInUse(err error) bool {
+	return errors.Is(err, syscall.EADDRINUSE)
+}
 
 func browseFile(title, initial string) (string, error) {
 	return "", errors.New("file browsing is only supported on Windows")
