@@ -12,9 +12,11 @@ const emit = defineEmits<{
   edit: [index: number]
   remove: [index: number]
   toggle: [index: number]
+  run: [index: number]
 }>()
 
 const LABELS: Record<string, string> = {
+  waiting: 'Waiting',
   running: 'Running',
   done: 'Completed',
   failed: 'Failed',
@@ -33,10 +35,11 @@ function basename(path: string): string {
 <template>
   <div class="table-scroll">
   <table class="task-table" aria-label="Tasks">
-    <colgroup><col class="col-enabled" /><col class="col-id" /><col class="col-name" /><col class="col-app" /><col class="col-status" /><col class="col-duration" /><col class="col-actions" /></colgroup>
+    <colgroup><col class="col-enabled" /><col class="col-stage" /><col class="col-id" /><col class="col-name" /><col class="col-app" /><col class="col-status" /><col class="col-duration" /><col class="col-actions" /></colgroup>
     <thead>
       <tr>
         <th scope="col" class="center">Enabled</th>
+        <th scope="col" class="center">Stage</th>
         <th scope="col">ID</th>
         <th scope="col">Task name</th>
         <th scope="col">Application</th>
@@ -48,8 +51,9 @@ function basename(path: string): string {
     <tbody>
       <tr v-for="(t, i) in tasks" :key="i" :class="{ off: !t.enabled }">
         <td class="center"><input type="checkbox" :checked="t.enabled" :disabled="disabled" :aria-label="'Enable ' + t.task_name" @change="emit('toggle', i)" /></td>
+        <td class="stage center" :title="'Stage ' + t.stage"><code>{{ t.stage }}</code></td>
         <td class="task-id" :title="t.id"><code>{{ t.id }}</code></td>
-        <td class="name" :title="t.task_name"><span class="cell-title">{{ t.task_name }}</span><span v-if="t.description" class="cell-detail" :title="t.description">{{ t.description }}</span></td>
+        <td class="name" :title="t.task_name"><span class="cell-title">{{ t.task_name }}</span></td>
         <td :title="t.app_path"><span class="cell-title app-name">{{ basename(t.app_path) }}</span><code class="cell-detail">{{ t.app_path }}</code></td>
         <td>
           <span v-if="statuses[t.id]" :class="['badge', 'badge-' + statuses[t.id]]">{{ label(statuses[t.id]) }}</span>
@@ -58,13 +62,14 @@ function basename(path: string): string {
         <td class="dur">{{ durations[t.id] || '—' }}</td>
         <td class="actions">
           <div class="action-group">
+            <button class="icon-btn run" title="Run this task" :aria-label="'Run ' + t.task_name" :disabled="disabled" @click="emit('run', i)">▶</button>
             <button class="icon-btn" title="Edit task" :aria-label="'Edit ' + t.task_name" :disabled="disabled" @click="emit('edit', i)">✎</button>
             <button class="icon-btn danger" title="Delete task" :aria-label="'Delete ' + t.task_name" :disabled="disabled" @click="emit('remove', i)">✕</button>
           </div>
         </td>
       </tr>
       <tr v-if="tasks.length === 0">
-        <td colspan="7" class="empty"><strong>Your task queue is empty</strong><span>Load a task list above or choose Add Task to get started.</span></td>
+        <td colspan="8" class="empty"><strong>Your task queue is empty</strong><span>Load a task list above or choose Add Task to get started.</span></td>
       </tr>
     </tbody>
   </table>

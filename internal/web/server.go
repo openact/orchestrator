@@ -81,6 +81,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/lists/remove", s.handleListRemove)
 	mux.HandleFunc("/api/browse-file", s.handleBrowseFile)
 	mux.HandleFunc("/api/browse-dir", s.handleBrowseDir)
+	mux.HandleFunc("/api/validate-path", s.handleValidatePath)
 	return mux
 }
 
@@ -251,6 +252,19 @@ func (s *Server) handleBrowseDir(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"path": path})
 }
 
+// GET /api/validate-path?path=...&kind=file|dir&mustExist=false — checks a path
+// exists and is the expected kind. Empty paths are valid; mustExist=false
+// allows a missing path (e.g. an output dir the app creates).
+func (s *Server) handleValidatePath(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	mustExist := r.URL.Query().Get("mustExist") != "false"
+	ok, reason := core.ValidatePath(r.URL.Query().Get("path"), r.URL.Query().Get("kind"), mustExist)
+	writeJSON(w, http.StatusOK, map[string]any{"ok": ok, "error": reason})
+}
+
 func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -349,14 +363,14 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 		s.bus.Publish("logfile", map[string]any{"path": runLog.Name()})
 	}
 
-	s.bus.Publish("start", map[string]any{"total": len(tasks)})
+	s.bus.Publish("start", map[string]any{"total": len(tasks), "stages": core.DistinctStages(tasks)})
 	for _, t := range tasks {
-		s.bus.Publish("taskStatus", map[string]any{"id": t.ID, "status": "running"})
+		s.bus.Publish("taskStatus", map[string]any{"id": t.ID, "status": "waiting"})
 	}
 
 	rts := make([]runner.Task, len(tasks))
 	for i, t := range tasks {
-		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t)}
+		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t), Stage: int(t.Stage)}
 	}
 
 	writer := func(id string) io.Writer {
@@ -368,16 +382,22 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 	}
 
 	var completed int32
-	runner.RunAll(ctx, rts, writer, opts, func(i int, r runner.Result) {
-		n := atomic.AddInt32(&completed, 1)
-		s.bus.Publish("progress", map[string]any{"current": n, "total": len(tasks)})
-		s.bus.Publish("taskStatus", map[string]any{
-			"id":       tasks[i].ID,
-			"status":   statusOf(r),
-			"duration": fmt.Sprintf("%.1fs", r.Duration.Seconds()),
-			"error":    errString(r.Error),
+	runner.RunStaged(ctx, rts, writer, opts,
+		func(i int, r runner.Result) {
+			n := atomic.AddInt32(&completed, 1)
+			s.bus.Publish("progress", map[string]any{"current": n, "total": len(tasks)})
+			s.bus.Publish("taskStatus", map[string]any{
+				"id":       tasks[i].ID,
+				"status":   statusOf(r),
+				"duration": fmt.Sprintf("%.1fs", r.Duration.Seconds()),
+				"error":    errString(r.Error),
+			})
+		},
+		func(stage int, indices []int) {
+			for _, idx := range indices {
+				s.bus.Publish("taskStatus", map[string]any{"id": tasks[idx].ID, "status": "running"})
+			}
 		})
-	})
 }
 
 func statusOf(r runner.Result) string {

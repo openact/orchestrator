@@ -12,6 +12,7 @@ type Task struct {
 	ID      string
 	AppPath string
 	Args    []string
+	Stage   int
 }
 
 // Options controls concurrent execution.

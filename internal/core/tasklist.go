@@ -69,6 +69,15 @@ func (l *Tasklist) EnabledTasks() []*Task {
 	return out
 }
 
+// DistinctStages returns the number of distinct stage values among tasks.
+func DistinctStages(tasks []*Task) int {
+	set := make(map[Stage]struct{}, len(tasks))
+	for _, t := range tasks {
+		set[t.Stage] = struct{}{}
+	}
+	return len(set)
+}
+
 func parseTasks(path string) ([]*Task, error) {
 	f, err := os.Open(path)
 	if err != nil {

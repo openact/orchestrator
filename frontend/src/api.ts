@@ -19,10 +19,10 @@ export const api = {
   tasks: () => json<Task[]>('/api/tasks'),
   lists: () => json<{ active: string; lists: TasklistEntry[] }>('/api/lists'),
   state: () => json<{ running: boolean; error: string }>('/api/state'),
-  run: (parallelism: number, failFast: boolean) => json<{ started: boolean; count: number }>('/api/run', {
+  run: (parallelism: number, failFast: boolean, ids?: string[]) => json<{ started: boolean; count: number }>('/api/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ parallelism, failFast }),
+    body: JSON.stringify({ ids, parallelism, failFast }),
   }),
   stop: () => json<{ stopping: boolean }>('/api/stop', { method: 'POST' }),
   shutdown: () => json<{ shuttingDown: boolean }>('/api/shutdown', {
@@ -44,4 +44,5 @@ export const api = {
   }),
   browseFile: (title: string, initial?: string) => json<{ path: string }>('/api/browse-file' + qs({ title, initial: initial || '' })),
   browseDir: (title: string, initial?: string) => json<{ path: string }>('/api/browse-dir' + qs({ title, initial: initial || '' })),
+  validatePath: (path: string, kind: 'dir' | 'file', mustExist = true) => json<{ ok: boolean; error: string }>('/api/validate-path' + qs({ path, kind, mustExist: mustExist ? '' : 'false' })),
 }

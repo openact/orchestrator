@@ -24,6 +24,8 @@ button.danger:hover:not(:disabled), button.stop-btn:hover:not(:disabled) { backg
 button.quiet { background: transparent; border-color: transparent; color: var(--text2); }
 button.sm { min-height: 28px; padding: 3px 10px; font-size: 12px; }
 button.icon-btn { width: 30px; min-height: 30px; padding: 0; font-size: 16px; }
+button.icon-btn.run { color: var(--primary); }
+button.icon-btn.run:hover:not(:disabled) { background: #edf1ff; border-color: #c8d6f5; }
 :focus-visible { outline: 2px solid #547ce6; outline-offset: 3px; }
 input[type='checkbox'] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
 input:disabled { cursor: not-allowed; }
@@ -71,6 +73,7 @@ h1, h2 { font-size: 14px; font-weight: 650; display: flex; align-items: center; 
 .table-scroll { flex: 1; overflow: auto; min-height: 0; }
 .task-table { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .col-enabled { width: 76px; }
+.col-stage { width: 60px; }
 .col-id { width: 92px; }
 .col-name { width: 24%; }
 .col-status { width: 118px; }
@@ -96,6 +99,7 @@ tr.off .cell-title, tr.off .task-id { color: #8b97aa; }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 500; white-space: nowrap; }
 .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .badge-ready { background: #eef2fa; color: #627592; }
+.badge-waiting { background: #fff7e8; color: #b07d1f; }
 .badge-running { background: #edf1ff; color: #365fd4; }
 .badge-done { background: #eaf6ef; color: var(--success); }
 .badge-failed { background: #fdeef1; color: var(--error); }

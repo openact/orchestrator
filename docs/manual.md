@@ -76,33 +76,33 @@
 | 列 | 必填 | 说明 |
 |----|------|------|
 | `ENABLED` | ✅ | `true` / `false`，是否参与"全部运行" |
+| `STAGE` |  | 阶段号（整数）；越小越先执行，同阶段并发，上一阶段全部结束后才开始下一阶段；空 = `0` |
 | `ID` | ✅ | 唯一标识，如 `T01` |
 | `TASK_NAME` | ✅ | 界面显示的名称 |
 | `APP_PATH` | ✅ | 可执行文件完整路径 |
-| `OUTPUT_DIR` | ✅ | 作为 `-output-dir <值>` 传入程序 |
-| `DESCRIPTION` |  | 备注 |
-| `EXTRA_ARGS` |  | 额外命令行参数（支持带空格的引号，如 `-flag "a b"`） |
+| `OUTPUT_DIR` |  | 作为 `-output-dir <值>` 传入程序；可留空，留空则不传该 flag |
+| `魔法参数` |  | 额外命令行参数（支持带空格的引号，如 `-flag "a b"`） |
 | `CONFIG_DIR` / `INPUT_DIR` / `DATA_DIR` |  | 作为 `-config-dir` / `-input-dir` / `-data-dir` 传入 |
 | `CONFIG_FILE` / `INPUT_FILE` / `OUTPUT_FILE` / `TASK_FILE` |  | 作为对应 flag 传入 |
 
 示例：
 
 ```csv
-ENABLED,ID,TASK_NAME,DESCRIPTION,APP_PATH,CONFIG_DIR,INPUT_DIR,DATA_DIR,OUTPUT_DIR,CONFIG_FILE,INPUT_FILE,OUTPUT_FILE,TASK_FILE,EXTRA_ARGS
-true,T01,ALM 模型,某产品估值,C:\app\modelALM.exe,C:\cfg\alm,C:\in,,,,C:\out\v1,,,,,
-false,T02,EV 模型,,C:\app\modelValuationEV.exe,,,,,C:\out\ev1,,,,,
+ENABLED,STAGE,ID,TASK_NAME,APP_PATH,CONFIG_DIR,INPUT_DIR,DATA_DIR,OUTPUT_DIR,魔法参数,CONFIG_FILE,INPUT_FILE,OUTPUT_FILE,TASK_FILE
+true,0,T01,ALM 模型,C:\app\modelALM.exe,C:\cfg\alm,C:\in,,C:\out\v1,,,,,
+false,1,T02,EV 模型,C:\app\modelValuationEV.exe,,,,C:\out\ev1,,,,,
 ```
 
-> 字段 flag 会追加在 `EXTRA_ARGS` 之后；`EXTRA_ARGS` 用双引号包裹带空格的值。
+> 字段 flag 会追加在 `魔法参数` 之后；`魔法参数` 用双引号包裹带空格的值。
 
 ## 6. Web UI
 
 - **Task List 下拉**：切换/移除任务表（自动扫描 `input/*.csv` 并登记）；下方显示完整 CSV 路径，同名文件可按路径区分。
 - **概览**：显示任务总数、启用数、本次已完成数和失败数。
-- **任务表**：启用勾选、ID、名称、应用、状态、耗时；`＋ Add Task` 新增，行内 `✎` 编辑、`✕` 删除（改动即时保存回 CSV）。应用名和路径分行显示，长路径截断，悬停查看完整内容；表格独立滚动。
+- **任务表**：启用勾选、阶段（Stage）、ID、名称、应用、状态、耗时；`＋ Add Task` 新增，行内 `✎` 编辑、`✕` 删除（改动即时保存回 CSV）。阶段号在编辑弹窗中设置；应用名和路径分行显示，长路径截断，悬停查看完整内容；表格独立滚动。
 - **运行栏**：`▶ Run enabled` 运行所有启用任务，`Parallel jobs` 设置并发数，`Stop on failure` 开启失败即停，`■ Stop` 停止运行；执行期间禁止修改任务和切换任务表。
 - **日志面板**：深色日志区实时滚动，错误行红色高亮，事件行蓝色；支持仅看错误、自动滚动、复制和清空。桌面窗口可拖动任务表与日志间的分隔条调节高度，也可聚焦分隔条后按上下方向键调整；窄屏或低高度窗口使用上下滚动布局。
-- **编辑弹窗**：Description 后依次显示 Config Dir、Input Dir、Data Dir、Output Dir，再显示 Extra Args；目录字段直接可见，可选文件字段放在 `Advanced files` 中。必填校验、文件浏览和 Esc 关闭均可用。
+- **编辑弹窗**：依次显示 Config Dir、Input Dir、Data Dir、Output Dir，再显示魔法参数；目录字段直接可见，可选文件字段放在 `Advanced files` 中。必填校验、文件浏览和 Esc 关闭均可用。
 - **Browse 浏览**：使用 Windows 原生资源管理器样式的文件/目录选择器。字段为空时从 orchestrator.exe 所在目录打开；已有目录值时定位到该目录，已有文件值时定位到文件所在目录并预填文件名。相对路径以 orchestrator.exe 所在目录为基准；路径尚不存在时定位到最近的已存在父目录。取消不改变原值。
 
 ## 7. 并发与失败策略
@@ -123,5 +123,5 @@ false,T02,EV 模型,,C:\app\modelValuationEV.exe,,,,,C:\out\ev1,,,,,
 | 双击没反应 / 打开的是 IE11 | 目标机需装 Chrome；程序会优先用 Chrome 打开。无 Chrome 时用 `-no-browser` + 手动浏览器，或用 `orchestrator-cli.exe -headless` 跑批 |
 | 提示 `invalid task: task "T01": app not found` | `APP_PATH` 路径不存在或拼写错误 |
 | 任务一直"running" | 程序可能卡死；加 `-timeout` 限制，或 `⏹ Stop` |
-| `EXTRA_ARGS` 里带空格的路径被拆开 | 用双引号包裹，如 `-path "C:\My Data\a.csv"` |
+| `魔法参数` 里带空格的路径被拆开 | 用双引号包裹，如 `-path "C:\My Data\a.csv"` |
 | 并发任务输出互相覆盖 | 给每个任务分配不同的 `OUTPUT_DIR` |

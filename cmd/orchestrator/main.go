@@ -105,9 +105,9 @@ func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeo
 		}
 	}
 
-	fmt.Printf("📋 orchestrator — %d task(s):\n", len(tasks))
+	fmt.Printf("📋 orchestrator — %d task(s), %d stage(s):\n", len(tasks), core.DistinctStages(tasks))
 	for i, t := range tasks {
-		fmt.Printf("   %d. [%s] %s\n", i+1, t.ID, t.TaskName)
+		fmt.Printf("   %d. [S%d] [%s] %s\n", i+1, t.Stage, t.ID, t.TaskName)
 	}
 	fmt.Println(strings.Repeat("=", 60))
 
@@ -118,13 +118,18 @@ func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeo
 
 	rts := make([]runner.Task, len(tasks))
 	for i, t := range tasks {
-		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t)}
-		fmt.Printf("\n▶ [%s] %s\n", t.ID, t.TaskName)
+		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t), Stage: int(t.Stage)}
 	}
 	writer := func(id string) io.Writer { return runWriter(os.Stdout, runLog) }
 
 	start := time.Now()
-	results := runner.RunAll(context.Background(), rts, writer, runner.Options{Parallelism: jobs, Timeout: timeout}, nil)
+	results := runner.RunStaged(context.Background(), rts, writer, runner.Options{Parallelism: jobs, Timeout: timeout}, nil,
+		func(stage int, indices []int) {
+			fmt.Printf("\n▶ Stage %d (%d task(s))\n", stage, len(indices))
+			for _, idx := range indices {
+				fmt.Printf("▶ [%s] %s\n", tasks[idx].ID, tasks[idx].TaskName)
+			}
+		})
 
 	failed := 0
 	for i, r := range results {

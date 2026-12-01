@@ -53,7 +53,7 @@ func TestSaveTasklistRoundTrip(t *testing.T) {
 	path := filepath.Join(dir, "tasklist.csv")
 	tasks := []*Task{
 		{Enabled: true, ID: "T01", TaskName: "One", AppPath: `C:\a.exe`, OutputDir: `C:\out`},
-		{Enabled: false, ID: "T02", TaskName: "Two", AppPath: `C:\b.exe`, OutputDir: `C:\out2`, Description: "描述"},
+		{Enabled: false, ID: "T02", TaskName: "Two", AppPath: `C:\b.exe`, OutputDir: `C:\out2`},
 	}
 	if err := SaveTasklist(tasks, path); err != nil {
 		t.Fatal(err)
@@ -65,7 +65,40 @@ func TestSaveTasklistRoundTrip(t *testing.T) {
 	if len(tl.Tasks) != 2 || tl.Tasks[0].ID != "T01" || tl.Tasks[1].Enabled {
 		t.Fatalf("len=%d id0=%q enabled1=%v tasks=%+v", len(tl.Tasks), tl.Tasks[0].ID, tl.Tasks[1].Enabled, tl.Tasks)
 	}
-	if tl.Tasks[1].Description != "描述" {
-		t.Fatalf("description = %q", tl.Tasks[1].Description)
+}
+
+func TestLoadTasklistStage(t *testing.T) {
+	dir := t.TempDir()
+
+	// With a STAGE column: a value, an empty cell (→ 0), and explicit 0.
+	path := filepath.Join(dir, "staged.csv")
+	content := "ENABLED,ID,TASK_NAME,APP_PATH,OUTPUT_DIR,STAGE\n" +
+		"true,T01,One,C:\\a.exe,C:\\out,2\n" +
+		"true,T02,Two,C:\\b.exe,C:\\out2,\n" +
+		"true,T03,Three,C:\\c.exe,C:\\out3,0\n"
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl, err := LoadTasklist(path)
+	if err != nil {
+		t.Fatalf("LoadTasklist: %v", err)
+	}
+	if tl.Tasks[0].Stage != 2 || tl.Tasks[1].Stage != 0 || tl.Tasks[2].Stage != 0 {
+		t.Fatalf("stages = %d,%d,%d, want 2,0,0", tl.Tasks[0].Stage, tl.Tasks[1].Stage, tl.Tasks[2].Stage)
+	}
+
+	// Without a STAGE column, every task defaults to stage 0.
+	path2 := filepath.Join(dir, "nostage.csv")
+	content2 := "ENABLED,ID,TASK_NAME,APP_PATH,OUTPUT_DIR\n" +
+		"true,T01,One,C:\\a.exe,C:\\out\n"
+	if err := os.WriteFile(path2, []byte(content2), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl2, err := LoadTasklist(path2)
+	if err != nil {
+		t.Fatalf("LoadTasklist: %v", err)
+	}
+	if tl2.Tasks[0].Stage != 0 {
+		t.Fatalf("stage = %d, want 0", tl2.Tasks[0].Stage)
 	}
 }

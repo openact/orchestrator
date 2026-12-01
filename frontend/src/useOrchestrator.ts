@@ -37,13 +37,13 @@ export function useOrchestrator() {
     }
   }
 
-  async function run(parallelism: number, failFast: boolean) {
+  async function run(parallelism: number, failFast: boolean, ids?: string[]) {
     if (running.value) return
     logs.value = []
     statuses.value = {}
     durations.value = {}
     try {
-      await api.run(parallelism, failFast)
+      await api.run(parallelism, failFast, ids)
     } catch (e) {
       notice.value = (e as Error).message
     }

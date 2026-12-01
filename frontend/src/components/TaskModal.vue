@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import type { Task } from '../types'
 import { api } from '../api'
 
-type StringField = 'id' | 'task_name' | 'app_path' | 'output_dir' | 'description' | 'extra_args' | 'config_dir' | 'input_dir' | 'data_dir' | 'config_file' | 'input_file' | 'output_file' | 'task_file'
+type StringField = 'id' | 'task_name' | 'app_path' | 'output_dir' | 'extra_args' | 'config_dir' | 'input_dir' | 'data_dir' | 'config_file' | 'input_file' | 'output_file' | 'task_file'
 type FieldKind = 'text' | 'file' | 'dir'
 
 const props = defineProps<{ task: Task }>()
@@ -13,25 +13,54 @@ const form = reactive<Task>({ ...props.task })
 const dialog = ref<HTMLDialogElement | null>(null)
 const error = ref('')
 const title = props.task.id ? 'Edit task' : 'Add task'
-onMounted(() => dialog.value?.showModal())
+const fieldErrors = reactive<Record<string, string>>({})
+const timers: Record<string, ReturnType<typeof setTimeout>> = {}
 
-const fields: { key: StringField; label: string; kind: FieldKind }[] = [
+const fields: { key: StringField; label: string; kind: FieldKind; allowMissing?: boolean }[] = [
   { key: 'id', label: 'ID *', kind: 'text' },
   { key: 'task_name', label: 'Task Name *', kind: 'text' },
   { key: 'app_path', label: 'App Path *', kind: 'file' },
-  { key: 'description', label: 'Description', kind: 'text' },
   { key: 'config_dir', label: 'Config Dir', kind: 'dir' },
   { key: 'input_dir', label: 'Input Dir', kind: 'dir' },
   { key: 'data_dir', label: 'Data Dir', kind: 'dir' },
-  { key: 'output_dir', label: 'Output Dir *', kind: 'dir' },
-  { key: 'extra_args', label: 'Extra Args', kind: 'text' },
+  { key: 'output_dir', label: 'Output Dir', kind: 'dir', allowMissing: true },
+  { key: 'extra_args', label: '魔法参数', kind: 'text' },
   { key: 'config_file', label: 'Config File', kind: 'file' },
   { key: 'input_file', label: 'Input File', kind: 'file' },
-  { key: 'output_file', label: 'Output File', kind: 'file' },
+  { key: 'output_file', label: 'Output File', kind: 'file', allowMissing: true },
   { key: 'task_file', label: 'Task File', kind: 'file' },
 ]
-const basicFields = fields.slice(0, 9)
-const advancedFields = fields.slice(9)
+const basicFields = fields.slice(0, 8)
+const advancedFields = fields.slice(8)
+
+async function checkField(f: { key: StringField; kind: FieldKind }): Promise<boolean> {
+  const val = (form[f.key] || '').trim()
+  if (!val) {
+    fieldErrors[f.key] = ''
+    return true
+  }
+  try {
+    const r = await api.validatePath(val, f.kind === 'dir' ? 'dir' : 'file', !f.allowMissing)
+    fieldErrors[f.key] = r.ok ? '' : r.error
+    return r.ok
+  } catch {
+    fieldErrors[f.key] = ''
+    return true
+  }
+}
+
+function onInput(f: { key: StringField; kind: FieldKind }) {
+  if (f.kind === 'text') return
+  clearTimeout(timers[f.key])
+  timers[f.key] = setTimeout(() => { void checkField(f) }, 350)
+}
+
+onMounted(() => {
+  dialog.value?.showModal()
+  for (const f of fields) {
+    if (f.kind !== 'text') void checkField(f)
+  }
+})
 
 async function browse(field: StringField) {
   const f = fields.find((x) => x.key === field)
@@ -42,15 +71,28 @@ async function browse(field: StringField) {
     const d = f.kind === 'dir'
       ? await api.browseDir(title, form[field])
       : await api.browseFile(title, form[field])
-    if (d.path) form[field] = d.path
+    if (d.path) {
+      form[field] = d.path
+      void checkField(f)
+    }
   } catch (e) {
     error.value = 'Could not open file picker: ' + (e as Error).message
   }
 }
 
-function submit() {
-  if ([form.id, form.task_name, form.app_path, form.output_dir].some((value) => !value.trim())) {
-    error.value = 'ID, task name, application and output directory are required.'
+async function submit() {
+  if ([form.id, form.task_name, form.app_path].some((value) => !value.trim())) {
+    error.value = 'ID, task name and application are required.'
+    return
+  }
+  form.stage = Number(form.stage) || 0
+  const invalid: string[] = []
+  for (const f of fields) {
+    if (f.kind === 'text') continue
+    if (!(await checkField(f))) invalid.push(f.label.replace(' *', ''))
+  }
+  if (invalid.length) {
+    error.value = 'Invalid paths: ' + invalid.join(', ')
     return
   }
   emit('save', { ...form })
@@ -66,13 +108,19 @@ function submit() {
       </header>
       <div class="body">
         <label class="chk"><input type="checkbox" v-model="form.enabled" /> Include this task in runs</label>
+        <div class="stage-row">
+          <label for="task-stage">Stage</label>
+          <input id="task-stage" type="number" v-model.number="form.stage" min="0" step="1" />
+          <span class="hint">Lower stages run first; same stage runs in parallel.</span>
+        </div>
         <div class="field-grid">
           <div v-for="f in basicFields" :key="f.key" class="field" :class="{ wide: f.key !== 'id' && f.key !== 'task_name' }">
             <label :for="'task-' + f.key">{{ f.label }}</label>
             <div class="input-row">
-              <input :id="'task-' + f.key" v-model="form[f.key]" :required="f.label.endsWith('*')" :spellcheck="false" :class="{ path: f.kind !== 'text' }" />
+              <input :id="'task-' + f.key" v-model="form[f.key]" :required="f.label.endsWith('*')" :spellcheck="false" :class="{ path: f.kind !== 'text', invalid: !!fieldErrors[f.key] }" @input="onInput(f)" />
               <button v-if="f.kind !== 'text'" type="button" :aria-label="'Browse ' + f.label.replace(' *', '')" @click="browse(f.key)">Browse…</button>
             </div>
+            <span v-if="fieldErrors[f.key]" class="field-hint-error">{{ fieldErrors[f.key] }}</span>
           </div>
         </div>
         <details :open="advancedFields.some((f) => !!form[f.key])">
@@ -81,9 +129,10 @@ function submit() {
             <div v-for="f in advancedFields" :key="f.key" class="field wide">
               <label :for="'task-' + f.key">{{ f.label }}</label>
               <div class="input-row">
-                <input :id="'task-' + f.key" v-model="form[f.key]" :spellcheck="false" class="path" />
+                <input :id="'task-' + f.key" v-model="form[f.key]" :spellcheck="false" :class="{ path: true, invalid: !!fieldErrors[f.key] }" @input="onInput(f)" />
                 <button v-if="f.kind !== 'text'" type="button" :aria-label="'Browse ' + f.label" @click="browse(f.key)">Browse…</button>
               </div>
+              <span v-if="fieldErrors[f.key]" class="field-hint-error">{{ fieldErrors[f.key] }}</span>
             </div>
           </div>
         </details>
@@ -113,14 +162,20 @@ footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 24px;
 .field > label { display: block; color: var(--text2); font-size: 12px; font-weight: 500; margin-bottom: 6px; }
 .input-row { display: flex; align-items: center; gap: 8px; }
 .input-row input { flex: 1; width: 100%; min-width: 0; }
+.input-row input.invalid { border-color: var(--error); }
+.field-hint-error { display: block; color: var(--error); font-size: 11px; margin-top: 4px; }
 .path { font-family: Consolas, monospace; font-size: 12px; }
 .chk { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font-size: 12px; }
+.stage-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: 12px; }
+.stage-row label { color: var(--text2); font-weight: 500; }
+.stage-row input { width: 72px; }
+.stage-row .hint { color: var(--text2); font-size: 11px; }
 details { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; }
 summary { cursor: pointer; font-weight: 600; font-size: 12px; }
 summary span { color: var(--text2); font-weight: 400; font-size: 11px; margin-left: 10px; }
 .advanced-fields { margin-top: 16px; }
 .required-note { color: var(--text2); font-size: 11px; margin-top: 16px; }
-.field-error { margin-top: 14px; }
+.field-error { margin-top: 14px; color: var(--error); }
 @media (max-width: 520px) {
   header, .body { padding: 16px; }
   .field-grid { grid-template-columns: 1fr; }

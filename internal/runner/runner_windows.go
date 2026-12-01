@@ -13,10 +13,6 @@ import (
 )
 
 func applyPlatformAttrs(cmd *exec.Cmd) {
-	// ORCH_NO_FLAGS=1 disables CREATE_NO_WINDOW / HideWindow (diagnostic).
-	if os.Getenv("ORCH_NO_FLAGS") != "" {
-		return
-	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		CreationFlags: windows.CREATE_NO_WINDOW,
 		HideWindow:    true,
@@ -26,11 +22,7 @@ func applyPlatformAttrs(cmd *exec.Cmd) {
 // newJob creates a Windows job object configured to terminate all assigned
 // processes when the last handle to the job is closed (i.e. when this
 // orchestrator process exits). Returns jobHandle(0) on failure.
-// ORCH_NO_JOB=1 disables it (diagnostic).
 func newJob() (jobHandle, error) {
-	if os.Getenv("ORCH_NO_JOB") != "" {
-		return 0, nil
-	}
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return 0, err

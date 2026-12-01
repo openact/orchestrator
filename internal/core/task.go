@@ -5,25 +5,63 @@ package core
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 )
+
+// Stage is a task stage number. Smaller stages run first; tasks in the same
+// stage run concurrently, and the next stage starts only after the whole
+// previous stage finishes. An empty CSV cell decodes as 0 so tasklists without
+// a STAGE column keep their existing behavior.
+type Stage int
+
+// UnmarshalText treats an empty cell as stage 0.
+func (s *Stage) UnmarshalText(b []byte) error {
+	if len(b) == 0 {
+		*s = 0
+		return nil
+	}
+	n, err := strconv.Atoi(string(b))
+	if err != nil {
+		return err
+	}
+	*s = Stage(n)
+	return nil
+}
+
+// UnmarshalJSON decodes a JSON number (or quoted number) into a Stage. It
+// overrides the TextUnmarshaler (used for CSV) so JSON stays numeric.
+func (s *Stage) UnmarshalJSON(b []byte) error {
+	t := strings.TrimSpace(string(b))
+	if t == "" || t == "null" {
+		*s = 0
+		return nil
+	}
+	t = strings.Trim(t, `"`)
+	n, err := strconv.Atoi(t)
+	if err != nil {
+		return err
+	}
+	*s = Stage(n)
+	return nil
+}
 
 // Task represents a single runnable task (one row in a tasklist CSV).
 type Task struct {
 	Enabled     bool   `csv:"ENABLED"     yaml:"enabled"               json:"enabled"`
+	Stage       Stage  `csv:"STAGE"       yaml:"stage"                json:"stage"`
 	ID          string `csv:"ID"          yaml:"id"                    json:"id"`
 	TaskName    string `csv:"TASK_NAME"   yaml:"task_name"             json:"task_name"`
-	Description string `csv:"DESCRIPTION" yaml:"description,omitempty" json:"description,omitempty"`
 	AppPath     string `csv:"APP_PATH"    yaml:"app_path"              json:"app_path"`
 	ConfigDir   string `csv:"CONFIG_DIR"  yaml:"config_dir,omitempty"  json:"config_dir,omitempty"`
 	InputDir    string `csv:"INPUT_DIR"   yaml:"input_dir,omitempty"   json:"input_dir,omitempty"`
 	DataDir     string `csv:"DATA_DIR"    yaml:"data_dir,omitempty"    json:"data_dir,omitempty"`
 	OutputDir   string `csv:"OUTPUT_DIR"  yaml:"output_dir,omitempty"  json:"output_dir,omitempty"`
+	ExtraArgs   string `csv:"魔法参数"      yaml:"extra_args,omitempty"  json:"extra_args,omitempty"`
 	ConfigFile  string `csv:"CONFIG_FILE" yaml:"config_file,omitempty" json:"config_file,omitempty"`
 	InputFile   string `csv:"INPUT_FILE"  yaml:"input_file,omitempty"  json:"input_file,omitempty"`
 	OutputFile  string `csv:"OUTPUT_FILE" yaml:"output_file,omitempty" json:"output_file,omitempty"`
 	TaskFile    string `csv:"TASK_FILE"   yaml:"task_file,omitempty"   json:"task_file,omitempty"`
-	ExtraArgs   string `csv:"EXTRA_ARGS"  yaml:"extra_args,omitempty"  json:"extra_args,omitempty"`
 
 	// SourceFile is the absolute path of the tasklist this task was loaded
 	// from. It is not persisted to CSV; it supplies the (sourceFile, ID)
@@ -49,9 +87,6 @@ func (t *Task) Validate() error {
 	}
 	if strings.ContainsAny(t.AppPath, "<>") {
 		return fmt.Errorf("task %q: APP_PATH %q looks like a placeholder — set it to a real executable path", t.ID, t.AppPath)
-	}
-	if t.OutputDir == "" {
-		return fmt.Errorf("task %q: OUTPUT_DIR is required", t.ID)
 	}
 	if strings.ContainsAny(t.OutputDir, "<>") {
 		return fmt.Errorf("task %q: OUTPUT_DIR %q looks like a placeholder — set it to a real directory", t.ID, t.OutputDir)

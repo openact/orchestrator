@@ -43,9 +43,9 @@ function resizeWithKeyboard(event: KeyboardEvent) {
 
 function emptyTask(): Task {
   return {
-    enabled: true, id: '', task_name: '', description: '', app_path: '',
+    enabled: true, id: '', task_name: '', app_path: '',
     config_dir: '', input_dir: '', data_dir: '', output_dir: '',
-    config_file: '', input_file: '', output_file: '', task_file: '', extra_args: '', source: '',
+    config_file: '', input_file: '', output_file: '', task_file: '', extra_args: '', stage: 0, source: '',
   }
 }
 function openAdd() {
@@ -59,6 +59,12 @@ function onSave(task: Task) {
   if (editing.value.index < 0) addTask(task)
   else updateTask(editing.value.index, task)
   editing.value = null
+}
+
+function runOne(index: number) {
+  const t = tasks.value[index]
+  if (!t) return
+  run(1, false, [t.id])
 }
 
 const disconnect = useSSE(onEvent)
@@ -114,7 +120,7 @@ onMounted(refresh)
             <span class="progress" role="status">{{ progress || (running ? 'Running…' : 'All set to run') }}</span>
           </form>
           <TaskTable :tasks="tasks" :statuses="statuses" :durations="durations" :disabled="busy"
-            @edit="openEdit" @remove="removeTask" @toggle="(index) => updateTask(index, { ...tasks[index], enabled: !tasks[index].enabled })" />
+            @edit="openEdit" @remove="removeTask" @run="runOne" @toggle="(index) => updateTask(index, { ...tasks[index], enabled: !tasks[index].enabled })" />
         </section>
         <div class="resize-handle" :class="{ dragging: resizing }" role="separator" aria-label="Resize execution log"
           aria-orientation="horizontal" :aria-valuenow="Math.round(logSize)" :aria-valuemin="20" :aria-valuemax="65"

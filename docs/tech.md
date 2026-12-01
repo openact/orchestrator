@@ -113,6 +113,7 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 
 - **进程生命周期**（`internal/runner`）：`exec.Command` + `WaitDelay`（防止孙进程继承句柄导致 `Wait` 挂起）；取消/超时通过 `context`，`cancelProcess` 用 `taskkill /T /F` 杀整棵进程树（回退 `Process.Kill`）；Windows Job 对象 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 保证本进程退出时清理子进程树。
 - **并发**（`runner.RunAll`）：worker 池，`Options{Parallelism, FailFast, Timeout}`；`FailFast` 在首个失败时取消整个 run；结果按输入序返回；`Result.Skipped`（fail-fast 下未启动）与 `Result.Stopped`（被取消）区分。
+- **分层调度**（`runner.RunStaged`）：按 `STAGE` 升序分组，同层内并发（复用 `RunAll`），一层全部结束才进下一层；`FailFast` 失败即取消共享上下文，更高层全部 `skipped`。`onStage` 回调在每层开始前触发，用于把该层任务从 `waiting` 转 `running`。空 `STAGE` 解码为 0（`core.Stage.UnmarshalText`）。
 - **事件总线**（`internal/events`）：带自增 `seq` + 环形缓冲回放；SSE 连接时先发 snapshot 再回放再 live，客户端可按 `seq` 去重。
 - **多任务表**（`internal/store`）：注册表持久化到 `output/workspace.json`（原子写），启动扫描 `input/*.csv`，`active` 记录当前任务表。
 - **日志**（`internal/logfile`）：懒创建于 run 开始时，路径 `output/YYYYMMDD/<tasklist>_HHMMSSmmm.log`，毫秒后缀防同秒碰撞。
@@ -137,7 +138,7 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 | POST | `/api/lists/activate` | 加载并切换任务表（body：`{path}`） |
 | DELETE | `/api/lists/remove?path=` | 注销任务表（不删文件） |
 
-SSE 事件类型：`snapshot`、`start`、`progress`、`taskStatus`（running/done/failed/stopped/skipped）、`log`、`logfile`、`done`、`csvReloaded`、`shutdown`。
+SSE 事件类型：`snapshot`、`start`（含 `total`/`stages`）、`progress`、`taskStatus`（waiting/running/done/failed/stopped/skipped）、`log`、`logfile`、`done`、`csvReloaded`、`shutdown`。
 
 ## 8. 测试
 
