@@ -33,3 +33,26 @@ export interface LogLine {
   text: string
   level: 'info' | 'error' | 'event'
 }
+
+export interface RunTask {
+  id: string
+  name: string
+  stage: number
+  status: string
+  start: string
+  end: string
+  durationSecs: number
+  error?: string
+}
+
+export interface RunRecord {
+  id: string
+  start: string
+  end: string
+  durationSecs: number
+  tasklist: string
+  logFile: string
+  total: number
+  failed: number
+  tasks: RunTask[]
+}

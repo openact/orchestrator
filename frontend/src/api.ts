@@ -1,9 +1,15 @@
-import type { Task, TasklistEntry } from './types'
+import type { RunRecord, Task, TasklistEntry } from './types'
 
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, init)
   if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`)
   return r.json() as Promise<T>
+}
+
+async function text(url: string): Promise<string> {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`)
+  return r.text()
 }
 
 function qs(params: Record<string, string>): string {
@@ -45,4 +51,6 @@ export const api = {
   browseFile: (title: string, initial?: string) => json<{ path: string }>('/api/browse-file' + qs({ title, initial: initial || '' })),
   browseDir: (title: string, initial?: string) => json<{ path: string }>('/api/browse-dir' + qs({ title, initial: initial || '' })),
   validatePath: (path: string, kind: 'dir' | 'file', mustExist = true) => json<{ ok: boolean; error: string }>('/api/validate-path' + qs({ path, kind, mustExist: mustExist ? '' : 'false' })),
+  runs: () => json<RunRecord[]>('/api/runs'),
+  runLog: (id: string) => text('/api/runs/log?id=' + encodeURIComponent(id)),
 }

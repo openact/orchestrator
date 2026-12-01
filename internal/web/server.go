@@ -19,6 +19,7 @@ import (
 	"github.com/openact/orchestrator/internal/core"
 	"github.com/openact/orchestrator/internal/events"
 	"github.com/openact/orchestrator/internal/logfile"
+	"github.com/openact/orchestrator/internal/runlog"
 	"github.com/openact/orchestrator/internal/runner"
 	"github.com/openact/orchestrator/internal/store"
 )
@@ -33,6 +34,7 @@ type Server struct {
 	outputDir string
 	registry  *store.Registry
 	bus       *events.Bus
+	runs      *runlog.Store
 	running   bool
 	loadError string
 	cancel    context.CancelFunc
@@ -47,7 +49,11 @@ func New(tasks []*core.Task, outputDir string, registry *store.Registry) *Server
 	if tasks == nil {
 		tasks = []*core.Task{}
 	}
-	return &Server{tasks: tasks, outputDir: outputDir, registry: registry, bus: events.New(256), shutdown: make(chan struct{})}
+	s := &Server{tasks: tasks, outputDir: outputDir, registry: registry, bus: events.New(256), shutdown: make(chan struct{})}
+	if outputDir != "" {
+		s.runs = runlog.Open(outputDir)
+	}
+	return s
 }
 
 // SetTasks replaces the tasklist (used when a tasklist is (re)loaded).
@@ -82,6 +88,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/browse-file", s.handleBrowseFile)
 	mux.HandleFunc("/api/browse-dir", s.handleBrowseDir)
 	mux.HandleFunc("/api/validate-path", s.handleValidatePath)
+	mux.HandleFunc("/api/runs", s.handleRuns)
+	mux.HandleFunc("/api/runs/log", s.handleRunLog)
 	return mux
 }
 
@@ -265,6 +273,49 @@ func (s *Server) handleValidatePath(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": ok, "error": reason})
 }
 
+// GET /api/runs — list recorded runs, newest first.
+func (s *Server) handleRuns(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if s.runs == nil {
+		writeJSON(w, http.StatusOK, []runlog.Record{})
+		return
+	}
+	records, err := s.runs.List()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, records)
+}
+
+// GET /api/runs/log?id=... — the recorded run's log file content.
+func (s *Server) handleRunLog(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	id := r.URL.Query().Get("id")
+	if id == "" || s.runs == nil {
+		http.Error(w, "id required", http.StatusBadRequest)
+		return
+	}
+	rec, err := s.runs.Get(id)
+	if err != nil {
+		http.Error(w, "run not found", http.StatusNotFound)
+		return
+	}
+	b, err := os.ReadFile(rec.LogFile)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write(b)
+}
+
 func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -357,6 +408,7 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 		s.bus.Publish("done", map[string]any{})
 	}()
 
+	runStart := time.Now()
 	runLog := s.openRunLog(tasks)
 	if runLog != nil {
 		defer runLog.Close()
@@ -382,7 +434,7 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 	}
 
 	var completed int32
-	runner.RunStaged(ctx, rts, writer, opts,
+	results := runner.RunStaged(ctx, rts, writer, opts,
 		func(i int, r runner.Result) {
 			n := atomic.AddInt32(&completed, 1)
 			s.bus.Publish("progress", map[string]any{"current": n, "total": len(tasks)})
@@ -398,6 +450,7 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 				s.bus.Publish("taskStatus", map[string]any{"id": tasks[idx].ID, "status": "running"})
 			}
 		})
+	s.recordRun(tasks, results, runLog, runStart)
 }
 
 func statusOf(r runner.Result) string {
@@ -410,6 +463,44 @@ func statusOf(r runner.Result) string {
 		return "stopped"
 	default:
 		return "failed"
+	}
+}
+
+// recordRun persists a completed run's metadata and per-task timings.
+func (s *Server) recordRun(tasks []*core.Task, results []runner.Result, runLog *os.File, start time.Time) {
+	if s.runs == nil {
+		return
+	}
+	rec := &runlog.Record{
+		ID:       start.Format("20060102T150405.000"),
+		Start:    start,
+		End:      time.Now(),
+		Tasklist: tasklistPath(tasks),
+		Total:    len(tasks),
+	}
+	rec.Duration = rec.End.Sub(start).Seconds()
+	if runLog != nil {
+		rec.LogFile = runLog.Name()
+	}
+	for i, r := range results {
+		t := tasks[i]
+		status := statusOf(r)
+		if status == "failed" {
+			rec.Failed++
+		}
+		rec.Tasks = append(rec.Tasks, runlog.Task{
+			ID:       t.ID,
+			Name:     t.TaskName,
+			Stage:    int(t.Stage),
+			Status:   status,
+			Start:    r.StartTime,
+			End:      r.StartTime.Add(r.Duration),
+			Duration: r.Duration.Seconds(),
+			Error:    errString(r.Error),
+		})
+	}
+	if err := s.runs.Save(rec); err != nil {
+		log.Printf("save run record: %v", err)
 	}
 }
 

@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { Task } from './types'
+import type { RunRecord, Task } from './types'
 import { useOrchestrator } from './useOrchestrator'
 import { useSSE } from './sse'
 import TaskListSelector from './components/TaskListSelector.vue'
 import TaskTable from './components/TaskTable.vue'
 import LogPanel from './components/LogPanel.vue'
 import TaskModal from './components/TaskModal.vue'
+import RunList from './components/RunList.vue'
+import RunDetail from './components/RunDetail.vue'
 
 const orch = useOrchestrator()
-const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, refresh, run, stop, shutdown, activate, remove, addTask, updateTask, removeTask, clearLogs, onEvent } = orch
+const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, runs, viewingRun, runLogText, refresh, run, stop, shutdown, activate, remove, addTask, updateTask, removeTask, clearLogs, onEvent, loadRuns, openRun, closeRun } = orch
 const busy = computed(() => running.value || exiting.value || exited.value)
 
 const parallelism = ref(1)
@@ -21,6 +23,9 @@ const failedCount = computed(() => Object.values(statuses.value).filter((status)
 const workspace = ref<HTMLElement | null>(null)
 const logSize = ref(38)
 const resizing = ref(false)
+const view = ref<'tasks' | 'runs' | 'run-detail'>('tasks')
+const runningCount = computed(() => Object.values(statuses.value).filter((s) => s === 'running').length)
+const waitingCount = computed(() => Object.values(statuses.value).filter((s) => s === 'waiting').length)
 
 function resizeLogs(event: PointerEvent) {
   if (!resizing.value || !workspace.value) return
@@ -67,6 +72,19 @@ function runOne(index: number) {
   run(1, false, [t.id])
 }
 
+function goRuns() {
+  view.value = 'runs'
+  void loadRuns()
+}
+function viewRun(rec: RunRecord) {
+  view.value = 'run-detail'
+  void openRun(rec)
+}
+function backToRuns() {
+  closeRun()
+  view.value = 'runs'
+}
+
 const disconnect = useSSE(onEvent)
 watch(exited, (value) => {
   if (value) {
@@ -83,12 +101,23 @@ onMounted(refresh)
     <header class="titlebar">
       <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="brand"><strong>Orchestrator</strong><span>MODEL RUN WORKSPACE</span></div>
+      <nav class="view-tabs" aria-label="View">
+        <button :class="{ active: view === 'tasks' }" @click="view = 'tasks'">Tasks</button>
+        <button :class="{ active: view === 'runs' }" @click="goRuns()">Runs</button>
+      </nav>
+      <span v-if="running" class="in-flight" title="Tasks running or queued">● {{ runningCount }} running · {{ waitingCount }} queued</span>
       <span class="session-state" :class="{ active: running }"><i></i>{{ exited ? 'Exited' : exiting ? 'Exiting' : running ? 'Run in progress' : 'Ready' }}</span>
       <button class="danger" :disabled="busy" :title="running ? 'Stop the running tasks before exiting' : 'Stop the background service'" @click="shutdown()">Exit program</button>
     </header>
 
     <main v-if="exited" class="content">
       <div class="notice" role="status">Orchestrator is shutting down. You can close this tab.</div>
+    </main>
+    <main v-else-if="view === 'runs'" class="content">
+      <RunList :runs="runs" @open="viewRun" />
+    </main>
+    <main v-else-if="view === 'run-detail' && viewingRun" class="content">
+      <RunDetail :run="viewingRun" :log="runLogText" @back="backToRuns" />
     </main>
     <main v-else class="content">
       <div v-if="loadError" class="load-error" role="alert">{{ loadError }}</div>

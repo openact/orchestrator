@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { Task, TasklistEntry, ServerEvent, LogLine } from './types'
+import type { Task, TasklistEntry, ServerEvent, LogLine, RunRecord } from './types'
 import { api } from './api'
 
 const MAX_LOG = 5000
@@ -17,6 +17,9 @@ export function useOrchestrator() {
   const loadError = ref('')
   const exiting = ref(false)
   const exited = ref(false)
+  const runs = ref<RunRecord[]>([])
+  const viewingRun = ref<RunRecord | null>(null)
+  const runLogText = ref('')
 
   function pushLog(id: string, text: string, level: LogLine['level']) {
     logs.value.push({ id, text, level })
@@ -116,6 +119,29 @@ export function useOrchestrator() {
     logs.value = []
   }
 
+  async function loadRuns() {
+    try {
+      runs.value = await api.runs()
+    } catch (e) {
+      notice.value = 'load runs failed: ' + (e as Error).message
+    }
+  }
+
+  async function openRun(rec: RunRecord) {
+    viewingRun.value = rec
+    runLogText.value = ''
+    try {
+      runLogText.value = await api.runLog(rec.id)
+    } catch (e) {
+      runLogText.value = 'log unavailable: ' + (e as Error).message
+    }
+  }
+
+  function closeRun() {
+    viewingRun.value = null
+    runLogText.value = ''
+  }
+
   function onEvent(ev: ServerEvent) {
     const d = ev.data ?? {}
     switch (ev.type) {
@@ -163,6 +189,8 @@ export function useOrchestrator() {
 
   return {
     tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError, exiting, exited,
+    runs, viewingRun, runLogText,
     refresh, run, stop, shutdown, activate, remove, save, addTask, updateTask, removeTask, clearLogs, onEvent,
+    loadRuns, openRun, closeRun,
   }
 }
