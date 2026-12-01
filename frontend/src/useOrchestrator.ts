@@ -96,6 +96,10 @@ export function useOrchestrator() {
     void save()
   }
 
+  function clearLogs() {
+    logs.value = []
+  }
+
   function onEvent(ev: ServerEvent) {
     const d = ev.data ?? {}
     switch (ev.type) {
@@ -108,10 +112,19 @@ export function useOrchestrator() {
       case 'progress':
         progress.value = `${d.current} / ${d.total}`
         break
-      case 'taskStatus':
-        statuses.value[d.id] = d.status
-        if (d.duration) durations.value[d.id] = d.duration
+      case 'taskStatus': {
+        const id = d.id
+        statuses.value[id] = d.status
+        if (d.duration) durations.value[id] = d.duration
+        const name = tasks.value.find((t) => t.id === id)?.task_name
+        const label = name ? `${id} (${name})` : id
+        if (d.status === 'running') pushLog(id, `▶ ${label}`, 'event')
+        else if (d.status === 'done') pushLog(id, `✅ ${label} done${d.duration ? ' (' + d.duration + ')' : ''}`, 'event')
+        else if (d.status === 'failed') pushLog(id, `❌ ${label} failed: ${d.error || ''}`, 'error')
+        else if (d.status === 'stopped') pushLog(id, `⏹ ${label} stopped`, 'event')
+        else if (d.status === 'skipped') pushLog(id, `⏭ ${label} skipped`, 'event')
         break
+      }
       case 'log':
         pushLog(d.id, d.text ?? '', /(error|failed|panic|fatal)/i.test(d.text ?? '') ? 'error' : 'info')
         break
@@ -130,6 +143,6 @@ export function useOrchestrator() {
 
   return {
     tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError,
-    refresh, run, stop, activate, remove, save, addTask, updateTask, removeTask, onEvent,
+    refresh, run, stop, activate, remove, save, addTask, updateTask, removeTask, clearLogs, onEvent,
   }
 }

@@ -79,6 +79,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/lists", s.handleLists)
 	mux.HandleFunc("/api/lists/activate", s.handleListActivate)
 	mux.HandleFunc("/api/lists/remove", s.handleListRemove)
+	mux.HandleFunc("/api/browse-file", s.handleBrowseFile)
+	mux.HandleFunc("/api/browse-dir", s.handleBrowseDir)
 	return mux
 }
 
@@ -223,6 +225,30 @@ func (s *Server) handleListRemove(w http.ResponseWriter, r *http.Request) {
 		_ = s.registry.Save()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"removed": true})
+}
+
+// GET /api/browse-file?title=...&initial=... — native file-open dialog.
+func (s *Server) handleBrowseFile(w http.ResponseWriter, r *http.Request) {
+	title := r.URL.Query().Get("title")
+	initial := r.URL.Query().Get("initial")
+	path, err := browseFile(title, initial)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"path": path})
+}
+
+// GET /api/browse-dir?title=...&initial=... — native folder-browser dialog.
+func (s *Server) handleBrowseDir(w http.ResponseWriter, r *http.Request) {
+	title := r.URL.Query().Get("title")
+	initial := r.URL.Query().Get("initial")
+	path, err := browseDir(title, initial)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"path": path})
 }
 
 func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {

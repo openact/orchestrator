@@ -6,6 +6,15 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
   return r.json() as Promise<T>
 }
 
+function qs(params: Record<string, string>): string {
+  const u = new URLSearchParams()
+  for (const k of Object.keys(params)) {
+    if (params[k]) u.set(k, params[k])
+  }
+  const s = u.toString()
+  return s ? '?' + s : ''
+}
+
 export const api = {
   tasks: () => json<Task[]>('/api/tasks'),
   lists: () => json<{ active: string; lists: TasklistEntry[] }>('/api/lists'),
@@ -29,4 +38,6 @@ export const api = {
   remove: (path: string) => json<{ removed: boolean }>('/api/lists/remove?path=' + encodeURIComponent(path), {
     method: 'DELETE',
   }),
+  browseFile: (title: string, initial?: string) => json<{ path: string }>('/api/browse-file' + qs({ title, initial: initial || '' })),
+  browseDir: (title: string, initial?: string) => json<{ path: string }>('/api/browse-dir' + qs({ title, initial: initial || '' })),
 }
