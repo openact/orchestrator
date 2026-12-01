@@ -6,6 +6,16 @@
 
 `orchestrator` 是一个轻量任务编排器：读取 CSV 任务表，顺序或并发地调用外部命令行程序（模型 exe），把输出实时流到 Web UI / 日志文件。目标平台为 Windows Server 2019，产物为**自包含单 exe**，运行时零依赖。
 
+```mermaid
+flowchart LR
+    CSV[tasklist.csv] --> CORE[core<br/>parse / validate / BuildArgs]
+    CORE --> RUNNER[runner<br/>RunDAG · RunStaged · RunAll]
+    RUNNER --> EXE[(model exe)]
+    EXE -- stdout/stderr --> EVENTS[events bus] --> WEB[web: REST + SSE] --> UI[Vue UI]
+    EXE --> LOG[logfile 日志]
+    RUNNER --> HIST[runlog 运行历史]
+```
+
 ## 2. 目录结构
 
 ```
@@ -15,9 +25,10 @@ app/orchestrator/
 ├── frontend/               Vue3 + Vite + TypeScript（构建产物 → internal/web/static）
 ├── internal/
 │   ├── core/               纯领域：Task / Tasklist / BuildArgs / CSV 读写（BOM + 原子写）
-│   ├── runner/             进程生命周期 + 并发调度（Run / RunAll）
+│   ├── runner/             进程生命周期 + 并发调度（Run / RunAll / RunStaged / RunDAG）
 │   ├── events/             事件总线 + 环形缓冲回放
 │   ├── logfile/            懒创建运行日志
+│   ├── runlog/             运行历史记录（output/runs/*.json，含 provenance）
 │   ├── store/              任务表注册表（workspace.json）
 │   └── web/                HTTP transport（REST + SSE）+ go:embed 静态资源
 ├── docs/                   技术文档（tech.md）与用户手册（manual.md）
@@ -114,6 +125,9 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 - **进程生命周期**（`internal/runner`）：`exec.Command` + `WaitDelay`（防止孙进程继承句柄导致 `Wait` 挂起）；取消/超时通过 `context`，`cancelProcess` 用 `taskkill /T /F` 杀整棵进程树（回退 `Process.Kill`）；Windows Job 对象 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 保证本进程退出时清理子进程树。
 - **并发**（`runner.RunAll`）：worker 池，`Options{Parallelism, FailFast, Timeout}`；`FailFast` 在首个失败时取消整个 run；结果按输入序返回；`Result.Skipped`（fail-fast 下未启动）与 `Result.Stopped`（被取消）区分。
 - **分层调度**（`runner.RunStaged`）：按 `STAGE` 升序分组，同层内并发（复用 `RunAll`），一层全部结束才进下一层；`FailFast` 失败即取消共享上下文，更高层全部 `skipped`。`onStage` 回调在每层开始前触发，用于把该层任务从 `waiting` 转 `running`。空 `STAGE` 解码为 0（`core.Stage.UnmarshalText`）。
+- **依赖调度**（`runner.RunDAG`）：任务可声明 `DEPENDS_ON`（`;` 分隔的任务 ID，见 `core.Task.DependsOnList`）。有 `DEPENDS_ON` 的任务只等这些任务；无 `DEPENDS_ON` 的按 stage 屏障（等所有更小 stage）。Kahn 拓扑排序 + 环检测，有环直接报错不执行；按 BFS 层（wave）逐层并发，复用 `runLevels`。`RunStaged` 也改为 `runLevels` 的薄封装。
+- **运行历史 / provenance**（`internal/runlog`）：每次运行结束原子写一条 `output/runs/<id>.json`，记录起止、每任务 status/start/end/耗时/error、`appPath`/`params`、`operator`（`USERNAME` 环境变量）、日志路径；`GET /api/runs` 列表、`GET /api/runs/log?id=` 回看日志。仅 Web UI 跑任务时记录（headless 不记）。
+- **参数矩阵**（前端 `MatrixModal.vue`）：纯前端笛卡尔积展开——选基础任务 + 若干维度（名 + 逗号分隔值），按固定规则替换 `ID`/`OUTPUT_DIR`/`魔法参数` 生成一批任务，写回 `/api/tasks`。
 - **事件总线**（`internal/events`）：带自增 `seq` + 环形缓冲回放；SSE 连接时先发 snapshot 再回放再 live，客户端可按 `seq` 去重。
 - **多任务表**（`internal/store`）：注册表持久化到 `output/workspace.json`（原子写），启动扫描 `input/*.csv`，`active` 记录当前任务表。
 - **日志**（`internal/logfile`）：懒创建于 run 开始时，路径 `output/YYYYMMDD/<tasklist>_HHMMSSmmm.log`，毫秒后缀防同秒碰撞。
@@ -137,6 +151,8 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 | GET | `/api/lists` | `{active, lists}` |
 | POST | `/api/lists/activate` | 加载并切换任务表（body：`{path}`） |
 | DELETE | `/api/lists/remove?path=` | 注销任务表（不删文件） |
+| GET | `/api/runs` | 运行历史列表（新→旧） |
+| GET | `/api/runs/log?id=` | 某次运行的日志文本 |
 
 SSE 事件类型：`snapshot`、`start`（含 `total`/`stages`）、`progress`、`taskStatus`（waiting/running/done/failed/stopped/skipped）、`log`、`logfile`、`done`、`csvReloaded`、`shutdown`。
 
@@ -148,4 +164,4 @@ go test -race ./...    # 含并发竞态检测
 go vet ./...
 ```
 
-测试覆盖：参数分词、任务校验、CSV 读写（含 BOM round-trip）、事件总线、日志路径、进程生命周期（含超时/杀树）、并发调度（含并行时序、fail-fast、超时）、注册表、HTTP handlers（tasks/lists/run/SSE）。
+测试覆盖：参数分词、任务校验、CSV 读写（含 BOM round-trip、STAGE 空值）、事件总线、日志路径、进程生命周期（含超时/杀树）、并发调度（含并行时序、fail-fast、超时、DAG 顺序/环/阶段回退）、运行历史（runlog round-trip + 端到端 run 记录）、注册表、HTTP handlers（tasks/lists/run/SSE/shutdown/runs）。

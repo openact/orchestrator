@@ -84,6 +84,7 @@ h1, h2 { font-size: 14px; font-weight: 650; display: flex; align-items: center; 
 .col-stage { width: 60px; }
 .col-id { width: 92px; }
 .col-name { width: 24%; }
+.col-deps { width: 110px; }
 .col-status { width: 118px; }
 .col-duration { width: 90px; }
 .col-actions { width: 92px; }
@@ -95,12 +96,14 @@ tbody tr:hover td { background: #f7f9ff; }
 tr.off .cell-title, tr.off .task-id { color: #8b97aa; }
 .center { text-align: center; }
 .task-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #536482; }
+.deps { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); font-size: 12px; }
 .cell-title, .cell-detail { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cell-title { font-weight: 600; }
 .app-name { font-weight: 500; }
 .cell-detail { color: var(--text2); font-size: 11px; margin-top: 4px; }
 .dur { text-align: right; color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .action-group { display: flex; justify-content: center; gap: 5px; }
+.head-btns { display: flex; gap: 8px; }
 .empty { text-align: center; padding: 38px 16px; color: var(--text2); }
 .empty strong, .empty span { display: block; }
 .empty strong { color: var(--text); font-size: 14px; margin-bottom: 7px; }
@@ -219,3 +222,14 @@ tr.off .cell-title, tr.off .task-id { color: #8b97aa; }
 .tl-dur { text-align: right; color: var(--text2); font-variant-numeric: tabular-nums; font-size: 12px; }
 .run-log { flex: 1; min-height: 0; margin: 16px 18px 18px; }
 .run-log-pre { margin: 0; padding: 12px 16px; flex: 1; overflow: auto; color: #c1ccdf; font-family: Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Dependency graph */
+.graph-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.graph-scroll { flex: 1; overflow: auto; }
+.graph-canvas { position: relative; min-width: 100%; }
+.graph-svg { position: absolute; top: 0; left: 0; pointer-events: none; }
+.graph-edge { stroke: #b9c6dd; stroke-width: 1.5; marker-end: none; }
+.graph-node { position: absolute; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #cdd8ea; border-radius: 7px; background: #fff; box-shadow: 0 1px 2px #24324b0d; overflow: hidden; }
+.graph-node code { color: var(--primary); font-weight: 600; flex-shrink: 0; }
+.graph-node span { color: var(--text2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-node.off { opacity: .55; }

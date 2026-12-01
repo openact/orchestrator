@@ -118,18 +118,21 @@ func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeo
 
 	rts := make([]runner.Task, len(tasks))
 	for i, t := range tasks {
-		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t), Stage: int(t.Stage)}
+		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t), Stage: int(t.Stage), DependsOn: t.DependsOnList()}
 	}
 	writer := func(id string) io.Writer { return runWriter(os.Stdout, runLog) }
 
 	start := time.Now()
-	results := runner.RunStaged(context.Background(), rts, writer, runner.Options{Parallelism: jobs, Timeout: timeout}, nil,
-		func(stage int, indices []int) {
-			fmt.Printf("\n▶ Stage %d (%d task(s))\n", stage, len(indices))
+	results, err := runner.RunDAG(context.Background(), rts, writer, runner.Options{Parallelism: jobs, Timeout: timeout}, nil,
+		func(level int, indices []int) {
+			fmt.Printf("\n▶ Level %d (%d task(s))\n", level+1, len(indices))
 			for _, idx := range indices {
 				fmt.Printf("▶ [%s] %s\n", tasks[idx].ID, tasks[idx].TaskName)
 			}
 		})
+	if err != nil {
+		fatalf("run: %v", err)
+	}
 
 	failed := 0
 	for i, r := range results {

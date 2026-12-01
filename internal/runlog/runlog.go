@@ -22,6 +22,8 @@ type Task struct {
 	End      time.Time `json:"end"`
 	Duration float64   `json:"durationSecs"`
 	Error    string    `json:"error,omitempty"`
+	AppPath  string    `json:"appPath,omitempty"`
+	Params   string    `json:"params,omitempty"`
 }
 
 // Record is one completed run.
@@ -32,6 +34,7 @@ type Record struct {
 	Duration float64   `json:"durationSecs"`
 	Tasklist string    `json:"tasklist"`
 	LogFile  string    `json:"logFile"`
+	Operator string    `json:"operator,omitempty"`
 	Total    int       `json:"total"`
 	Failed   int       `json:"failed"`
 	Tasks    []Task    `json:"tasks"`

@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import type { Task } from '../types'
 import { api } from '../api'
 
-type StringField = 'id' | 'task_name' | 'app_path' | 'output_dir' | 'extra_args' | 'config_dir' | 'input_dir' | 'data_dir' | 'config_file' | 'input_file' | 'output_file' | 'task_file'
+type StringField = 'id' | 'task_name' | 'app_path' | 'output_dir' | 'extra_args' | 'depends_on' | 'config_dir' | 'input_dir' | 'data_dir' | 'config_file' | 'input_file' | 'output_file' | 'task_file'
 type FieldKind = 'text' | 'file' | 'dir'
 
 const props = defineProps<{ task: Task }>()
@@ -25,6 +25,7 @@ const fields: { key: StringField; label: string; kind: FieldKind; allowMissing?:
   { key: 'data_dir', label: 'Data Dir', kind: 'dir' },
   { key: 'output_dir', label: 'Output Dir', kind: 'dir', allowMissing: true },
   { key: 'extra_args', label: '魔法参数', kind: 'text' },
+  { key: 'depends_on', label: 'Depends On (; separated)', kind: 'text' },
   { key: 'config_file', label: 'Config File', kind: 'file' },
   { key: 'input_file', label: 'Input File', kind: 'file' },
   { key: 'output_file', label: 'Output File', kind: 'file', allowMissing: true },

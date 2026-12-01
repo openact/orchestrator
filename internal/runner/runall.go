@@ -9,10 +9,11 @@ import (
 
 // Task is a unit of concurrent work.
 type Task struct {
-	ID      string
-	AppPath string
-	Args    []string
-	Stage   int
+	ID        string
+	AppPath   string
+	Args      []string
+	Stage     int
+	DependsOn []string
 }
 
 // Options controls concurrent execution.

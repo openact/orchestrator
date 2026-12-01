@@ -39,7 +39,7 @@ function fmt(t: string): string {
     <div class="section-head">
       <div>
         <h1 id="detail-title">Run <span class="count">{{ run.total }}</span></h1>
-        <p>{{ fmt(run.start) }} · {{ dur(run.durationSecs) }} · <b :class="{ fail: run.failed > 0 }">{{ run.failed }} failed</b></p>
+        <p>{{ fmt(run.start) }} · {{ dur(run.durationSecs) }} · <b :class="{ fail: run.failed > 0 }">{{ run.failed }} failed</b><span v-if="run.operator"> · by {{ run.operator }}</span></p>
       </div>
       <button class="sm" @click="emit('back')">← Back to runs</button>
     </div>

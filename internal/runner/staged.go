@@ -13,14 +13,11 @@ import (
 // onDone, if non-nil, is invoked exactly once per task, with its original
 // index, as it completes (from a worker goroutine; it must be safe for
 // concurrent use). onStage, if non-nil, is invoked before each stage begins,
-// with that stage's original indices, so the caller can mark them running.
+// with that stage's number and original indices.
 //
-// With Options.FailFast, the first failure cancels the run: the rest of the
-// current stage is skipped by RunAll, and every task in later stages is marked
-// skipped here.
+// With Options.FailFast, the first failure cancels the run and every task in
+// later stages is marked skipped.
 func RunStaged(ctx context.Context, tasks []Task, w func(id string) io.Writer, opts Options, onDone func(i int, r Result), onStage func(stage int, indices []int)) []Result {
-	results := make([]Result, len(tasks))
-
 	groups := make(map[int][]int)
 	for i, t := range tasks {
 		groups[t.Stage] = append(groups[t.Stage], i)
@@ -30,40 +27,13 @@ func RunStaged(ctx context.Context, tasks []Task, w func(id string) io.Writer, o
 		stages = append(stages, s)
 	}
 	sort.Ints(stages)
-
-	runCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	for _, stage := range stages {
-		indices := groups[stage]
-		if runCtx.Err() != nil {
-			for _, idx := range indices {
-				results[idx] = skipped(runCtx)
-				callDone(onDone, idx, results[idx])
-			}
-			continue
-		}
-		if onStage != nil {
-			onStage(stage, indices)
-		}
-		sub := make([]Task, len(indices))
-		for k, idx := range indices {
-			sub[k] = tasks[idx]
-		}
-		subResults := RunAll(runCtx, sub, w, opts, func(k int, r Result) {
-			callDone(onDone, indices[k], r)
-		})
-		for k, idx := range indices {
-			results[idx] = subResults[k]
-		}
-		if opts.FailFast {
-			for _, idx := range indices {
-				if !results[idx].Success && !results[idx].Skipped {
-					cancel()
-					break
-				}
-			}
-		}
+	levels := make([][]int, len(stages))
+	for i, s := range stages {
+		levels[i] = groups[s]
 	}
-	return results
+	var wrapped func(int, []int)
+	if onStage != nil {
+		wrapped = func(li int, indices []int) { onStage(stages[li], indices) }
+	}
+	return runLevels(ctx, tasks, w, opts, onDone, wrapped, levels)
 }

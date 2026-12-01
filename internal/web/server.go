@@ -422,7 +422,7 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 
 	rts := make([]runner.Task, len(tasks))
 	for i, t := range tasks {
-		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t), Stage: int(t.Stage)}
+		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t), Stage: int(t.Stage), DependsOn: t.DependsOnList()}
 	}
 
 	writer := func(id string) io.Writer {
@@ -434,7 +434,7 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 	}
 
 	var completed int32
-	results := runner.RunStaged(ctx, rts, writer, opts,
+	results, err := runner.RunDAG(ctx, rts, writer, opts,
 		func(i int, r runner.Result) {
 			n := atomic.AddInt32(&completed, 1)
 			s.bus.Publish("progress", map[string]any{"current": n, "total": len(tasks)})
@@ -445,11 +445,18 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 				"error":    errString(r.Error),
 			})
 		},
-		func(stage int, indices []int) {
+		func(level int, indices []int) {
 			for _, idx := range indices {
 				s.bus.Publish("taskStatus", map[string]any{"id": tasks[idx].ID, "status": "running"})
 			}
 		})
+	if err != nil {
+		s.bus.Publish("log", map[string]any{"id": "orchestrator", "text": "run aborted: " + err.Error()})
+		for _, t := range tasks {
+			s.bus.Publish("taskStatus", map[string]any{"id": t.ID, "status": "failed", "error": err.Error()})
+		}
+		return
+	}
 	s.recordRun(tasks, results, runLog, runStart)
 }
 
@@ -476,6 +483,7 @@ func (s *Server) recordRun(tasks []*core.Task, results []runner.Result, runLog *
 		Start:    start,
 		End:      time.Now(),
 		Tasklist: tasklistPath(tasks),
+		Operator: currentUser(),
 		Total:    len(tasks),
 	}
 	rec.Duration = rec.End.Sub(start).Seconds()
@@ -497,11 +505,21 @@ func (s *Server) recordRun(tasks []*core.Task, results []runner.Result, runLog *
 			End:      r.StartTime.Add(r.Duration),
 			Duration: r.Duration.Seconds(),
 			Error:    errString(r.Error),
+			AppPath:  t.AppPath,
+			Params:   t.ExtraArgs,
 		})
 	}
 	if err := s.runs.Save(rec); err != nil {
 		log.Printf("save run record: %v", err)
 	}
+}
+
+// currentUser returns the OS username that launched the orchestrator.
+func currentUser() string {
+	if u := os.Getenv("USERNAME"); u != "" {
+		return u
+	}
+	return os.Getenv("USER")
 }
 
 func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {

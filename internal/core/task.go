@@ -52,6 +52,7 @@ type Task struct {
 	Stage       Stage  `csv:"STAGE"       yaml:"stage"                json:"stage"`
 	ID          string `csv:"ID"          yaml:"id"                    json:"id"`
 	TaskName    string `csv:"TASK_NAME"   yaml:"task_name"             json:"task_name"`
+	DependsOn   string `csv:"DEPENDS_ON"  yaml:"depends_on,omitempty"  json:"depends_on,omitempty"`
 	AppPath     string `csv:"APP_PATH"    yaml:"app_path"              json:"app_path"`
 	ConfigDir   string `csv:"CONFIG_DIR"  yaml:"config_dir,omitempty"  json:"config_dir,omitempty"`
 	InputDir    string `csv:"INPUT_DIR"   yaml:"input_dir,omitempty"   json:"input_dir,omitempty"`
@@ -72,6 +73,21 @@ type Task struct {
 // Key returns the stable composite identity of a task across tasklists.
 func (t *Task) Key() string {
 	return t.SourceFile + "|" + t.ID
+}
+
+// DependsOnList returns the DEPENDS_ON task IDs, trimmed and de-duplicated.
+func (t *Task) DependsOnList() []string {
+	parts := strings.Split(t.DependsOn, ";")
+	var out []string
+	seen := make(map[string]bool, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p != "" && !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // Validate checks required fields and that the executable exists.

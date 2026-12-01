@@ -13,6 +13,7 @@ export interface Task {
   task_file: string
   extra_args: string
   stage: number
+  depends_on: string
   source: string
 }
 
@@ -43,6 +44,8 @@ export interface RunTask {
   end: string
   durationSecs: number
   error?: string
+  appPath?: string
+  params?: string
 }
 
 export interface RunRecord {
@@ -52,6 +55,7 @@ export interface RunRecord {
   durationSecs: number
   tasklist: string
   logFile: string
+  operator?: string
   total: number
   failed: number
   tasks: RunTask[]

@@ -9,21 +9,24 @@ import LogPanel from './components/LogPanel.vue'
 import TaskModal from './components/TaskModal.vue'
 import RunList from './components/RunList.vue'
 import RunDetail from './components/RunDetail.vue'
+import GraphView from './components/GraphView.vue'
+import MatrixModal from './components/MatrixModal.vue'
 
 const orch = useOrchestrator()
-const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, runs, viewingRun, runLogText, refresh, run, stop, shutdown, activate, remove, addTask, updateTask, removeTask, clearLogs, onEvent, loadRuns, openRun, closeRun } = orch
+const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, runs, viewingRun, runLogText, refresh, run, stop, shutdown, activate, remove, addTask, addTasks, updateTask, removeTask, clearLogs, onEvent, loadRuns, openRun, closeRun } = orch
 const busy = computed(() => running.value || exiting.value || exited.value)
 
 const parallelism = ref(1)
 const failFast = ref(false)
 const editing = ref<{ index: number; task: Task } | null>(null)
+const matrixOpen = ref(false)
 const enabledCount = computed(() => tasks.value.filter((task) => task.enabled).length)
 const doneCount = computed(() => Object.values(statuses.value).filter((status) => status === 'done').length)
 const failedCount = computed(() => Object.values(statuses.value).filter((status) => status === 'failed').length)
 const workspace = ref<HTMLElement | null>(null)
 const logSize = ref(38)
 const resizing = ref(false)
-const view = ref<'tasks' | 'runs' | 'run-detail'>('tasks')
+const view = ref<'tasks' | 'runs' | 'run-detail' | 'graph'>('tasks')
 const runningCount = computed(() => Object.values(statuses.value).filter((s) => s === 'running').length)
 const waitingCount = computed(() => Object.values(statuses.value).filter((s) => s === 'waiting').length)
 
@@ -50,7 +53,7 @@ function emptyTask(): Task {
   return {
     enabled: true, id: '', task_name: '', app_path: '',
     config_dir: '', input_dir: '', data_dir: '', output_dir: '',
-    config_file: '', input_file: '', output_file: '', task_file: '', extra_args: '', stage: 0, source: '',
+    config_file: '', input_file: '', output_file: '', task_file: '', extra_args: '', stage: 0, depends_on: '', source: '',
   }
 }
 function openAdd() {
@@ -85,6 +88,11 @@ function backToRuns() {
   view.value = 'runs'
 }
 
+function onExpand(newTasks: Task[]) {
+  addTasks(newTasks)
+  matrixOpen.value = false
+}
+
 const disconnect = useSSE(onEvent)
 watch(exited, (value) => {
   if (value) {
@@ -103,6 +111,7 @@ onMounted(refresh)
       <div class="brand"><strong>Orchestrator</strong><span>MODEL RUN WORKSPACE</span></div>
       <nav class="view-tabs" aria-label="View">
         <button :class="{ active: view === 'tasks' }" @click="view = 'tasks'">Tasks</button>
+        <button :class="{ active: view === 'graph' }" @click="view = 'graph'">Graph</button>
         <button :class="{ active: view === 'runs' }" @click="goRuns()">Runs</button>
       </nav>
       <span v-if="running" class="in-flight" title="Tasks running or queued">● {{ runningCount }} running · {{ waitingCount }} queued</span>
@@ -112,6 +121,9 @@ onMounted(refresh)
 
     <main v-if="exited" class="content">
       <div class="notice" role="status">Orchestrator is shutting down. You can close this tab.</div>
+    </main>
+    <main v-else-if="view === 'graph'" class="content">
+      <GraphView :tasks="tasks" />
     </main>
     <main v-else-if="view === 'runs'" class="content">
       <RunList :runs="runs" @open="viewRun" />
@@ -138,7 +150,10 @@ onMounted(refresh)
         <section class="queue card" aria-labelledby="queue-title">
           <div class="section-head">
             <div><h1 id="queue-title">Task queue <span class="count">{{ tasks.length }}</span></h1><p>Configure your tasks, then run all enabled models.</p></div>
-            <button :disabled="busy" @click="openAdd()">＋ Add Task</button>
+            <div class="head-btns">
+              <button :disabled="busy" @click="matrixOpen = true">⊞ Matrix</button>
+              <button :disabled="busy" @click="openAdd()">＋ Add Task</button>
+            </div>
           </div>
           <form class="runbar" @submit.prevent="run(parallelism, failFast)">
             <button class="primary" type="submit" :disabled="busy || enabledCount === 0 || !!loadError">▶ Run enabled</button>
@@ -160,5 +175,6 @@ onMounted(refresh)
     </main>
 
     <TaskModal v-if="editing" :task="editing.task" @save="onSave" @cancel="editing = null" />
+    <MatrixModal v-if="matrixOpen" :tasks="tasks" @expand="onExpand" @cancel="matrixOpen = false" />
   </div>
 </template>

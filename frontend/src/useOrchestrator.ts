@@ -106,6 +106,10 @@ export function useOrchestrator() {
     tasks.value.push(task)
     void save()
   }
+  function addTasks(newTasks: Task[]) {
+    tasks.value.push(...newTasks)
+    void save()
+  }
   function updateTask(index: number, task: Task) {
     tasks.value[index] = task
     void save()
@@ -190,7 +194,7 @@ export function useOrchestrator() {
   return {
     tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError, exiting, exited,
     runs, viewingRun, runLogText,
-    refresh, run, stop, shutdown, activate, remove, save, addTask, updateTask, removeTask, clearLogs, onEvent,
+    refresh, run, stop, shutdown, activate, remove, save, addTask, addTasks, updateTask, removeTask, clearLogs, onEvent,
     loadRuns, openRun, closeRun,
   }
 }
