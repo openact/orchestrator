@@ -2,12 +2,13 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import type { LogLine } from '../types'
 
-const props = defineProps<{ logs: LogLine[] }>()
+const props = defineProps<{ logs: LogLine[]; running: boolean }>()
 const emit = defineEmits<{ clear: [] }>()
 
 const pane = ref<HTMLElement | null>(null)
 const errorsOnly = ref(false)
 const autoScroll = ref(true)
+const copyStatus = ref('')
 
 const visible = computed(() => {
   if (!errorsOnly.value) return props.logs
@@ -15,7 +16,7 @@ const visible = computed(() => {
 })
 
 watch(
-  () => props.logs.length,
+  () => [props.logs[props.logs.length - 1], errorsOnly.value, autoScroll.value],
   async () => {
     if (!autoScroll.value) return
     await nextTick()
@@ -27,26 +28,32 @@ async function copyLog() {
   const text = visible.value.map((l) => (l.level === 'event' ? l.text : `[${l.id}] ${l.text}`)).join('\n')
   try {
     await navigator.clipboard.writeText(text)
-  } catch {
-    /* clipboard unavailable */
+    copyStatus.value = 'Copied to clipboard'
+  } catch (e) {
+    copyStatus.value = 'Copy failed: ' + (e as Error).message
   }
 }
 </script>
 
 <template>
-  <div class="log">
+  <section class="log" aria-labelledby="log-title">
     <div class="log-bar">
-      <span class="title">Log</span>
-      <label><input type="checkbox" v-model="errorsOnly" /> Errors only</label>
-      <label><input type="checkbox" v-model="autoScroll" /> Auto-scroll</label>
-      <button class="sm" @click="copyLog()">⧉ Copy</button>
-      <button class="sm" @click="emit('clear')">✕ Clear</button>
+      <h2 id="log-title">Execution log <span class="count">{{ logs.length }}</span></h2>
+      <span class="log-live" v-if="running">LIVE</span>
+      <div class="log-controls">
+        <label><input type="checkbox" v-model="errorsOnly" /> Errors only</label>
+        <label><input type="checkbox" v-model="autoScroll" /> Auto-scroll</label>
+        <button class="sm" :disabled="visible.length === 0" @click="copyLog()">Copy</button>
+        <button class="sm" :disabled="logs.length === 0" @click="emit('clear'); copyStatus = ''">Clear</button>
+      </div>
     </div>
-    <div ref="pane" class="log-pane">
+    <p v-if="copyStatus" class="copy-status" role="status">{{ copyStatus }}</p>
+    <div ref="pane" class="log-pane" tabindex="0" aria-label="Execution output">
+      <div v-if="visible.length === 0" class="log-empty"><span class="terminal-prompt" aria-hidden="true">&gt;_</span><strong>{{ errorsOnly ? 'No errors to display' : 'Waiting for your next run' }}</strong><span>{{ errorsOnly ? 'Error output will appear here.' : 'Task output and run events will stream here in real time.' }}</span></div>
       <div v-for="(l, i) in visible" :key="i" :class="['log-line', l.level]">
         <template v-if="l.level === 'event'">{{ l.text }}</template>
         <template v-else><span class="task">[{{ l.id }}]</span>{{ l.text }}</template>
       </div>
     </div>
-  </div>
+  </section>
 </template>

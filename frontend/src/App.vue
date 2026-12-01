@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { Task } from './types'
 import { useOrchestrator } from './useOrchestrator'
 import { useSSE } from './sse'
@@ -14,6 +14,31 @@ const { running, tasks, lists, activeList, statuses, durations, logs, progress, 
 const parallelism = ref(1)
 const failFast = ref(false)
 const editing = ref<{ index: number; task: Task } | null>(null)
+const enabledCount = computed(() => tasks.value.filter((task) => task.enabled).length)
+const doneCount = computed(() => Object.values(statuses.value).filter((status) => status === 'done').length)
+const failedCount = computed(() => Object.values(statuses.value).filter((status) => status === 'failed').length)
+const workspace = ref<HTMLElement | null>(null)
+const logSize = ref(38)
+const resizing = ref(false)
+
+function resizeLogs(event: PointerEvent) {
+  if (!resizing.value || !workspace.value) return
+  const bounds = workspace.value.getBoundingClientRect()
+  logSize.value = Math.max(20, Math.min(65, (bounds.bottom - event.clientY) / bounds.height * 100))
+}
+
+function startResize(event: PointerEvent) {
+  if (event.button !== 0) return
+  const handle = event.currentTarget as HTMLElement
+  handle.setPointerCapture(event.pointerId)
+  resizing.value = true
+}
+
+function resizeWithKeyboard(event: KeyboardEvent) {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  event.preventDefault()
+  logSize.value = Math.max(20, Math.min(65, logSize.value + (event.key === 'ArrowUp' ? 5 : -5)))
+}
 
 function emptyTask(): Task {
   return {
@@ -42,32 +67,49 @@ onMounted(refresh)
 <template>
   <div class="app">
     <header class="titlebar">
-      <span>📌</span><span>Model Run Orchestrator</span>
+      <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="brand"><strong>Orchestrator</strong><span>MODEL RUN WORKSPACE</span></div>
+      <span class="session-state" :class="{ active: running }"><i></i>{{ running ? 'Run in progress' : 'Ready' }}</span>
     </header>
 
     <main class="content">
-      <div v-if="loadError" class="load-error">⚠️ {{ loadError }}</div>
+      <div v-if="loadError" class="load-error" role="alert">{{ loadError }}</div>
+      <div v-if="notice" class="notice" role="status">{{ notice }}</div>
 
       <section class="card card-file">
-        <TaskListSelector :lists="lists" :active="activeList" @activate="activate" @remove="remove" />
+        <TaskListSelector :lists="lists" :active="activeList" :disabled="running" @activate="activate" @remove="remove" />
       </section>
 
-      <section class="card runbar">
-        <button class="primary" :disabled="running" @click="run(parallelism, failFast)">▶ Run</button>
-        <button class="stop-btn" :disabled="!running" @click="stop()">⏹ Stop Run</button>
-        <label class="ctl">jobs <input type="number" v-model.number="parallelism" min="1" max="64" :disabled="running" /></label>
-        <label class="ctl"><input type="checkbox" v-model="failFast" :disabled="running" /> fail-fast</label>
-        <span class="progress">{{ progress }}</span>
-        <span v-if="notice" class="notice">{{ notice }}</span>
+      <section class="overview" aria-label="Task summary">
+        <div><span class="metric-value">{{ tasks.length }}</span><span>Total tasks</span></div>
+        <div><span class="metric-value">{{ enabledCount }}</span><span>Enabled</span></div>
+        <div class="metric-success"><span class="metric-value">{{ doneCount }}</span><span>Completed</span></div>
+        <div :class="{ 'metric-error': failedCount > 0 }"><span class="metric-value">{{ failedCount }}</span><span>Failed</span></div>
       </section>
 
-      <div class="table-head">
-        <button class="sm" :disabled="running" @click="openAdd()">＋ Add Task</button>
+      <div ref="workspace" class="workspace" :class="{ resizing }" :style="{ '--log-size': logSize + '%' }">
+        <section class="queue card" aria-labelledby="queue-title">
+          <div class="section-head">
+            <div><h1 id="queue-title">Task queue <span class="count">{{ tasks.length }}</span></h1><p>Configure your tasks, then run all enabled models.</p></div>
+            <button :disabled="running" @click="openAdd()">＋ Add Task</button>
+          </div>
+          <form class="runbar" @submit.prevent="run(parallelism, failFast)">
+            <button class="primary" type="submit" :disabled="running || enabledCount === 0 || !!loadError">▶ Run enabled</button>
+            <button class="stop-btn" type="button" :disabled="!running" @click="stop()">■ Stop</button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <label class="ctl">Parallel jobs <input type="number" v-model.number="parallelism" min="1" max="64" required :disabled="running" /></label>
+            <label class="ctl" title="Stop the run when a task fails"><input type="checkbox" v-model="failFast" :disabled="running" /> Stop on failure</label>
+            <span class="progress" role="status">{{ progress || (running ? 'Running…' : 'All set to run') }}</span>
+          </form>
+          <TaskTable :tasks="tasks" :statuses="statuses" :durations="durations" :disabled="running"
+            @edit="openEdit" @remove="removeTask" @toggle="(index) => updateTask(index, { ...tasks[index], enabled: !tasks[index].enabled })" />
+        </section>
+        <div class="resize-handle" :class="{ dragging: resizing }" role="separator" aria-label="Resize execution log"
+          aria-orientation="horizontal" :aria-valuenow="Math.round(logSize)" :aria-valuemin="20" :aria-valuemax="65"
+          tabindex="0" @pointerdown="startResize" @pointermove="resizeLogs" @pointerup="resizing = false"
+          @lostpointercapture="resizing = false" @pointercancel="resizing = false" @keydown="resizeWithKeyboard"></div>
+        <LogPanel :logs="logs" :running="running" @clear="clearLogs" />
       </div>
-
-      <TaskTable class="table" :tasks="tasks" :statuses="statuses" :durations="durations" @edit="openEdit" @remove="removeTask" />
-
-      <LogPanel :logs="logs" @clear="clearLogs" />
     </main>
 
     <TaskModal v-if="editing" :task="editing.task" @save="onSave" @cancel="editing = null" />

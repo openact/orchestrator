@@ -31,9 +31,18 @@ func Run(ctx context.Context, appPath string, args []string, w io.Writer) Result
 
 	cmd := exec.Command(appPath, args...)
 	applyPlatformAttrs(cmd)
-	cmd.Stdout = w
-	cmd.Stderr = w
 	cmd.WaitDelay = 5 * time.Second
+	// ORCH_INHERIT_STDIO=1 makes the child inherit this process's console
+	// stdio instead of streaming through a pipe (diagnostic: some native
+	// libraries, e.g. embedded DBs, behave differently with piped stdio).
+	if os.Getenv("ORCH_INHERIT_STDIO") != "" {
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		cmd.Stdin = os.Stdin
+	} else {
+		cmd.Stdout = w
+		cmd.Stderr = w
+	}
 
 	job, jobErr := newJob()
 	if jobErr == nil {

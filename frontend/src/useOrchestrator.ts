@@ -107,6 +107,7 @@ export function useOrchestrator() {
         running.value = !!d.running
         break
       case 'start':
+        running.value = true
         progress.value = `0 / ${d.total}`
         break
       case 'progress':

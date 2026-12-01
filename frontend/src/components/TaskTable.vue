@@ -5,57 +5,68 @@ defineProps<{
   tasks: Task[]
   statuses: Record<string, string>
   durations: Record<string, string>
+  disabled: boolean
 }>()
 
 const emit = defineEmits<{
   edit: [index: number]
   remove: [index: number]
+  toggle: [index: number]
 }>()
 
 const LABELS: Record<string, string> = {
-  running: '⏳ Running',
-  done: '✅ Done',
-  failed: '❌ Failed',
-  stopped: '⏹ Stopped',
-  skipped: '⏭ Skipped',
+  running: 'Running',
+  done: 'Completed',
+  failed: 'Failed',
+  stopped: 'Stopped',
+  skipped: 'Skipped',
 }
 function label(status: string): string {
   return LABELS[status] || status
 }
+
+function basename(path: string): string {
+  return path.split(/[\\/]/).pop() || path
+}
 </script>
 
 <template>
-  <table>
+  <div class="table-scroll">
+  <table class="task-table" aria-label="Tasks">
+    <colgroup><col class="col-enabled" /><col class="col-id" /><col class="col-name" /><col class="col-app" /><col class="col-status" /><col class="col-duration" /><col class="col-actions" /></colgroup>
     <thead>
       <tr>
-        <th>Enabled</th>
-        <th>ID</th>
-        <th>Task Name</th>
-        <th>App</th>
-        <th>Status</th>
-        <th>Duration</th>
-        <th>Actions</th>
+        <th scope="col" class="center">Enabled</th>
+        <th scope="col">ID</th>
+        <th scope="col">Task name</th>
+        <th scope="col">Application</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="dur">Duration</th>
+        <th scope="col" class="center">Actions</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="(t, i) in tasks" :key="i" :class="{ off: !t.enabled }">
-        <td><input type="checkbox" :checked="t.enabled" disabled /></td>
-        <td><code>{{ t.id }}</code></td>
-        <td class="name">{{ t.task_name }}</td>
-        <td><code>{{ t.app_path }}</code></td>
+        <td class="center"><input type="checkbox" :checked="t.enabled" :disabled="disabled" :aria-label="'Enable ' + t.task_name" @change="emit('toggle', i)" /></td>
+        <td class="task-id" :title="t.id"><code>{{ t.id }}</code></td>
+        <td class="name" :title="t.task_name"><span class="cell-title">{{ t.task_name }}</span><span v-if="t.description" class="cell-detail" :title="t.description">{{ t.description }}</span></td>
+        <td :title="t.app_path"><span class="cell-title app-name">{{ basename(t.app_path) }}</span><code class="cell-detail">{{ t.app_path }}</code></td>
         <td>
           <span v-if="statuses[t.id]" :class="['badge', 'badge-' + statuses[t.id]]">{{ label(statuses[t.id]) }}</span>
-          <span v-else class="muted">—</span>
+          <span v-else class="badge" :class="t.enabled ? 'badge-ready' : 'badge-disabled'">{{ t.enabled ? 'Ready' : 'Disabled' }}</span>
         </td>
         <td class="dur">{{ durations[t.id] || '—' }}</td>
         <td class="actions">
-          <button class="sm" title="Edit" @click="emit('edit', i)">✎</button>
-          <button class="sm danger" title="Delete" @click="emit('remove', i)">✕</button>
+          <div class="action-group">
+            <button class="icon-btn" title="Edit task" :aria-label="'Edit ' + t.task_name" :disabled="disabled" @click="emit('edit', i)">✎</button>
+            <button class="icon-btn danger" title="Delete task" :aria-label="'Delete ' + t.task_name" :disabled="disabled" @click="emit('remove', i)">✕</button>
+          </div>
         </td>
       </tr>
       <tr v-if="tasks.length === 0">
-        <td colspan="7" class="empty">No tasks loaded</td>
+        <td colspan="7" class="empty"><strong>Your task queue is empty</strong><span>Load a task list above or choose Add Task to get started.</span></td>
       </tr>
     </tbody>
   </table>
+  </div>
 </template>

@@ -116,6 +116,7 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 - **多任务表**（`internal/store`）：注册表持久化到 `output/workspace.json`（原子写），启动扫描 `input/*.csv`，`active` 记录当前任务表。
 - **日志**（`internal/logfile`）：懒创建于 run 开始时，路径 `output/YYYYMMDD/<tasklist>_HHMMSSmmm.log`，毫秒后缀防同秒碰撞。
 - **任务身份**：`Task.Key()` = `SourceFile|ID` 复合键，跨任务表稳定。
+- **原生浏览对话框**（`internal/web/os_windows.go`）：直接使用 Windows COM `IFileOpenDialog`，目录选择设置 `FOS_PICKFOLDERS`，不依赖 PowerShell/WinForms。COM 初始化、对话框调用及释放固定在同一 OS 线程；`SetFolder` 强制定位当前字段路径，空值和相对值以 exe 所在目录为基准。取消返回空路径，其余 HRESULT 错误通过 HTTP 和前端提示显示。
 
 ## 7. HTTP API 速查
 
