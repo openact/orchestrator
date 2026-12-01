@@ -1,0 +1,39 @@
+:root {
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --border: #e0e0e0;
+  --primary: #1976d2;
+  --error: #c62828;
+  --text: #212121;
+  --text2: #616161;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 13px; background: var(--bg); color: var(--text); }
+.app { display: flex; flex-direction: column; height: 100vh; }
+.titlebar { background: var(--primary); color: #fff; padding: 8px 14px; font-size: 15px; font-weight: 600; letter-spacing: 0.5px; }
+.content { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; min-height: 0; }
+.card, .runbar { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+.runbar { display: flex; align-items: center; gap: 8px; }
+.runbar .progress { color: var(--text2); font-size: 12px; margin-left: 8px; }
+button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); font-size: 12px; cursor: pointer; }
+button:hover { background: #f0f0f0; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+button.primary:hover:not(:disabled) { background: #1565c0; }
+button.stop { background: #fff7f8; border-color: #efc7cc; color: var(--error); font-weight: 600; }
+button.sm { padding: 3px 8px; font-size: 11px; }
+.selector { display: flex; align-items: center; gap: 8px; }
+.selector label { font-weight: 600; color: var(--text2); }
+.selector select { flex: 1; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; }
+.table { flex: 1 1 auto; min-height: 200px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: #fafafa; font-size: 12px; color: var(--text2); position: sticky; top: 0; }
+tr.off { opacity: 0.35; }
+td code { font-family: Consolas, monospace; }
+.log { flex: 0 0 35vh; min-height: 140px; display: flex; }
+.log-pane { flex: 1; overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: Consolas, 'Courier New', monospace; font-size: 12px; }
+.log-line { white-space: pre-wrap; word-break: break-all; line-height: 1.5; }
+.log-line.error { color: var(--error); }
+.log-line.event { color: var(--primary); font-weight: 600; }
+.log-line .task { color: var(--text2); margin-right: 6px; }

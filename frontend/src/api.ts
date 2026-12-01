@@ -1,0 +1,31 @@
+import type { Task, TasklistEntry } from './types'
+
+async function json<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, init)
+  if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`)
+  return r.json() as Promise<T>
+}
+
+export const api = {
+  tasks: () => json<Task[]>('/api/tasks'),
+  lists: () => json<{ active: string; lists: TasklistEntry[] }>('/api/lists'),
+  run: (parallelism: number, failFast: boolean) => json<{ started: boolean; count: number }>('/api/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ parallelism, failFast }),
+  }),
+  stop: () => json<{ stopping: boolean }>('/api/stop', { method: 'POST' }),
+  saveTasks: (tasks: Task[]) => json<{ status: string; count: number }>('/api/tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(tasks),
+  }),
+  activate: (path: string) => json<{ path: string; count: number }>('/api/lists/activate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
+  }),
+  remove: (path: string) => json<{ removed: boolean }>('/api/lists/remove?path=' + encodeURIComponent(path), {
+    method: 'DELETE',
+  }),
+}

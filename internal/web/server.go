@@ -1,0 +1,487 @@
+// Package web implements the HTTP transport: a thin adapter that exposes the
+// core tasklist and the runner over REST + SSE.
+package web
+
+import (
+	"context"
+	"embed"
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/openact/orchestrator/internal/core"
+	"github.com/openact/orchestrator/internal/events"
+	"github.com/openact/orchestrator/internal/logfile"
+	"github.com/openact/orchestrator/internal/runner"
+	"github.com/openact/orchestrator/internal/store"
+)
+
+//go:embed static
+var staticFiles embed.FS
+
+// Server serves the tasklist and run control over HTTP.
+type Server struct {
+	mu        sync.Mutex
+	tasks     []*core.Task
+	outputDir string
+	registry  *store.Registry
+	bus       *events.Bus
+	running   bool
+	cancel    context.CancelFunc
+}
+
+// New creates a Server over an initial tasklist. outputDir, when non-empty,
+// is where run log files are written (lazily, at run start). registry may be
+// nil, in which case the tasklist-list endpoints return an empty list.
+func New(tasks []*core.Task, outputDir string, registry *store.Registry) *Server {
+	if tasks == nil {
+		tasks = []*core.Task{}
+	}
+	return &Server{tasks: tasks, outputDir: outputDir, registry: registry, bus: events.New(256)}
+}
+
+// SetTasks replaces the tasklist (used when a tasklist is (re)loaded).
+func (s *Server) SetTasks(tasks []*core.Task) {
+	s.mu.Lock()
+	s.tasks = tasks
+	s.mu.Unlock()
+}
+
+// Handler returns the HTTP routes.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	sub, _ := fs.Sub(staticFiles, "static")
+	mux.Handle("/", http.FileServer(http.FS(sub)))
+	mux.HandleFunc("/api/tasks", s.handleTasks)
+	mux.HandleFunc("/api/state", s.handleState)
+	mux.HandleFunc("/api/run", s.handleRun)
+	mux.HandleFunc("/api/stop", s.handleStop)
+	mux.HandleFunc("/api/events", s.handleEvents)
+	mux.HandleFunc("/api/lists", s.handleLists)
+	mux.HandleFunc("/api/lists/activate", s.handleListActivate)
+	mux.HandleFunc("/api/lists/remove", s.handleListRemove)
+	return mux
+}
+
+func (s *Server) isRunning() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.running
+}
+
+func (s *Server) currentTasks() []*core.Task {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.tasks
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		writeJSON(w, http.StatusOK, s.currentTasks())
+	case http.MethodPost:
+		s.saveTasks(w, r)
+	default:
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
+func (s *Server) saveTasks(w http.ResponseWriter, r *http.Request) {
+	var tasks []*core.Task
+	if err := json.NewDecoder(r.Body).Decode(&tasks); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	for _, t := range tasks {
+		if t == nil {
+			http.Error(w, "task cannot be null", http.StatusBadRequest)
+			return
+		}
+	}
+	path := s.activeCSVPath()
+	if path == "" {
+		http.Error(w, "no tasklist loaded", http.StatusBadRequest)
+		return
+	}
+	for _, t := range tasks {
+		t.SourceFile = path
+	}
+	if err := core.SaveTasklist(tasks, path); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	s.SetTasks(tasks)
+	s.bus.Publish("csvReloaded", map[string]string{"path": path})
+	writeJSON(w, http.StatusOK, map[string]any{"status": "saved", "count": len(tasks)})
+}
+
+func (s *Server) activeCSVPath() string {
+	if s.registry != nil {
+		if p := s.registry.ActivePath(); p != "" {
+			return p
+		}
+	}
+	tasks := s.currentTasks()
+	if len(tasks) > 0 {
+		return tasks[0].SourceFile
+	}
+	return ""
+}
+
+func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"running": s.isRunning()})
+}
+
+func (s *Server) handleLists(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if s.registry == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"active": "", "lists": []store.Entry{}})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"active": s.registry.ActivePath(), "lists": s.registry.Entries()})
+}
+
+func (s *Server) handleListActivate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	s.mu.Lock()
+	running := s.running
+	s.mu.Unlock()
+	if running {
+		http.Error(w, "already running", http.StatusConflict)
+		return
+	}
+
+	var body struct {
+		Path string `json:"path"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Path == "" {
+		http.Error(w, "path required", http.StatusBadRequest)
+		return
+	}
+
+	tl, err := core.LoadTasklist(body.Path)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	s.SetTasks(tl.Tasks)
+	if s.registry != nil {
+		s.registry.Upsert(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
+		s.registry.SetActive(tl.Path)
+		_ = s.registry.Save()
+	}
+	s.bus.Publish("csvReloaded", map[string]string{"path": tl.Path})
+	writeJSON(w, http.StatusOK, map[string]any{"path": tl.Path, "count": len(tl.Tasks)})
+}
+
+func (s *Server) handleListRemove(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	path := r.URL.Query().Get("path")
+	if path == "" {
+		http.Error(w, "path required", http.StatusBadRequest)
+		return
+	}
+	if s.registry != nil {
+		s.registry.Remove(path)
+		_ = s.registry.Save()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"removed": true})
+}
+
+func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	s.mu.Lock()
+	if s.running {
+		s.mu.Unlock()
+		http.Error(w, "already running", http.StatusConflict)
+		return
+	}
+	s.running = true
+	ctx, cancel := context.WithCancel(context.Background())
+	s.cancel = cancel
+	s.mu.Unlock()
+
+	var body struct {
+		IDs         []string `json:"ids"`
+		Parallelism int      `json:"parallelism"`
+		FailFast    bool     `json:"failFast"`
+		TimeoutSecs int      `json:"timeoutSecs"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+
+	tasks := s.selectTasks(body.IDs)
+	if len(tasks) == 0 {
+		s.mu.Lock()
+		s.running = false
+		s.cancel = nil
+		s.mu.Unlock()
+		http.Error(w, "no tasks to run", http.StatusBadRequest)
+		return
+	}
+
+	opts := runner.Options{
+		Parallelism: body.Parallelism,
+		FailFast:    body.FailFast,
+		Timeout:     time.Duration(body.TimeoutSecs) * time.Second,
+	}
+	if opts.Parallelism < 1 {
+		opts.Parallelism = 1
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"started": true, "count": len(tasks)})
+	go s.runTasks(ctx, cancel, tasks, opts)
+}
+
+func (s *Server) selectTasks(ids []string) []*core.Task {
+	tasks := s.currentTasks()
+	if len(ids) == 0 {
+		var out []*core.Task
+		for _, t := range tasks {
+			if t.Enabled {
+				out = append(out, t)
+			}
+		}
+		return out
+	}
+	byID := make(map[string]*core.Task, len(tasks))
+	for _, t := range tasks {
+		byID[t.ID] = t
+	}
+	var out []*core.Task
+	for _, id := range ids {
+		if t, ok := byID[id]; ok {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks []*core.Task, opts runner.Options) {
+	defer func() {
+		cancel()
+		s.mu.Lock()
+		s.running = false
+		s.cancel = nil
+		s.mu.Unlock()
+		s.bus.Publish("done", map[string]any{})
+	}()
+
+	runLog := s.openRunLog(tasks)
+	if runLog != nil {
+		defer runLog.Close()
+		s.bus.Publish("logfile", map[string]any{"path": runLog.Name()})
+	}
+
+	s.bus.Publish("start", map[string]any{"total": len(tasks)})
+	for _, t := range tasks {
+		s.bus.Publish("taskStatus", map[string]any{"id": t.ID, "status": "running"})
+	}
+
+	rts := make([]runner.Task, len(tasks))
+	for i, t := range tasks {
+		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t)}
+	}
+
+	writer := func(id string) io.Writer {
+		var w io.Writer = &logWriter{bus: s.bus, taskID: id}
+		if runLog != nil {
+			w = io.MultiWriter(w, runLog)
+		}
+		return w
+	}
+
+	var completed int32
+	runner.RunAll(ctx, rts, writer, opts, func(i int, r runner.Result) {
+		n := atomic.AddInt32(&completed, 1)
+		s.bus.Publish("progress", map[string]any{"current": n, "total": len(tasks)})
+		s.bus.Publish("taskStatus", map[string]any{
+			"id":       tasks[i].ID,
+			"status":   statusOf(r),
+			"duration": fmt.Sprintf("%.1fs", r.Duration.Seconds()),
+			"error":    errString(r.Error),
+		})
+	})
+}
+
+func statusOf(r runner.Result) string {
+	switch {
+	case r.Success:
+		return "done"
+	case r.Skipped:
+		return "skipped"
+	case r.Stopped:
+		return "stopped"
+	default:
+		return "failed"
+	}
+}
+
+func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	s.mu.Lock()
+	cancel := s.cancel
+	s.mu.Unlock()
+	if cancel == nil {
+		http.Error(w, "not running", http.StatusConflict)
+		return
+	}
+	cancel()
+	writeJSON(w, http.StatusOK, map[string]any{"stopping": true})
+}
+
+func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "streaming not supported", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+
+	ch, cancel := s.bus.Subscribe()
+	defer cancel()
+
+	// Snapshot, then recent events, then live. Late joiners see current state
+	// first; rare duplicates between replay and live are deduped by Seq.
+	writeSSE(w, flusher, "snapshot", map[string]any{"running": s.isRunning()})
+	for _, ev := range s.bus.Replay() {
+		fmt.Fprintf(w, "data: %s\n\n", mustJSON(ev))
+	}
+	flusher.Flush()
+
+	for {
+		select {
+		case ev := <-ch:
+			fmt.Fprintf(w, "data: %s\n\n", mustJSON(ev))
+			flusher.Flush()
+		case <-r.Context().Done():
+			return
+		}
+	}
+}
+
+func writeSSE(w http.ResponseWriter, flusher http.Flusher, typ string, data any) {
+	fmt.Fprintf(w, "data: %s\n\n", mustJSON(map[string]any{"type": typ, "data": data}))
+	flusher.Flush()
+}
+
+func mustJSON(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+func errString(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+// logWriter forwards child output to the bus as log events.
+type logWriter struct {
+	bus    *events.Bus
+	taskID string
+}
+
+func (w *logWriter) Write(p []byte) (int, error) {
+	w.bus.Publish("log", map[string]any{"id": w.taskID, "text": string(p)})
+	return len(p), nil
+}
+
+// openRunLog lazily opens a run log file. It returns nil when logging is
+// disabled (empty outputDir) or the file cannot be opened.
+func (s *Server) openRunLog(tasks []*core.Task) *os.File {
+	if s.outputDir == "" {
+		return nil
+	}
+	src := tasklistPath(tasks)
+	f, err := logfile.Open(s.outputDir, core.TasklistBase(src), time.Now(), src)
+	if err != nil {
+		log.Printf("open run log: %v", err)
+		return nil
+	}
+	return f
+}
+
+func tasklistPath(tasks []*core.Task) string {
+	if len(tasks) > 0 {
+		return tasks[0].SourceFile
+	}
+	return ""
+}
+
+// Serve listens on addr and serves the web UI, optionally opening a browser.
+func Serve(addr string, srv *Server, openBrowser bool) error {
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	url := "http://" + ln.Addr().String()
+	log.Printf("orchestrator web UI → %s", url)
+	if openBrowser {
+		go func() {
+			time.Sleep(300 * time.Millisecond)
+			openURL(url)
+		}()
+	}
+	return http.Serve(ln, srv.Handler())
+}
+
+func openURL(url string) {
+	// Prefer Chrome explicitly: on Server 2019 the default browser may be
+	// IE11, which cannot run the Vue SPA.
+	for _, p := range chromeCandidates() {
+		if _, err := os.Stat(p); err == nil {
+			_ = exec.Command(p, url).Run()
+			return
+		}
+	}
+	_ = exec.Command("cmd", "/c", "start", url).Run()
+}
+
+func chromeCandidates() []string {
+	var out []string
+	for _, base := range []string{
+		os.Getenv("ProgramFiles"),
+		os.Getenv("ProgramFiles(x86)"),
+		os.Getenv("LocalAppData"),
+	} {
+		if base != "" {
+			out = append(out, filepath.Join(base, "Google", "Chrome", "Application", "chrome.exe"))
+		}
+	}
+	return out
+}

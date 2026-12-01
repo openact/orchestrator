@@ -1,0 +1,12 @@
+# build artifacts
+*.exe
+*.test
+*.out
+
+# runtime output
+log/
+output/
+outputs/
+
+# frontend (generated)
+frontend/node_modules/

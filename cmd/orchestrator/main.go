@@ -1,0 +1,208 @@
+// Command orchestrator is the entrypoint: headless run (default) or web
+// server (-serve). It loads a tasklist CSV and runs selected tasks.
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/openact/kit/cli"
+	"github.com/openact/orchestrator/internal/core"
+	"github.com/openact/orchestrator/internal/logfile"
+	"github.com/openact/orchestrator/internal/runner"
+	"github.com/openact/orchestrator/internal/store"
+	"github.com/openact/orchestrator/internal/web"
+)
+
+var version = "dev"
+
+func main() {
+	common := cli.RegisterCommonFlags()
+	showVersion := flag.Bool("version", false, "print version and exit")
+	serve := flag.Bool("serve", false, "start HTTP server (web UI)")
+	addr := flag.String("addr", "127.0.0.1:8765", "HTTP listen address (with -serve)")
+	noBrowser := flag.Bool("no-browser", false, "do not open browser (with -serve)")
+	runIDs := flag.String("run", "", "comma-separated task IDs to run (default: all enabled)")
+	tasklist := flag.String("tasklist", "", "tasklist CSV path (default: <input-dir>/tasklist.csv)")
+	jobs := flag.Int("jobs", 1, "number of tasks to run concurrently (1 = sequential)")
+	timeout := flag.Duration("timeout", 0, "per-task timeout (0 = no limit)")
+	flag.Parse()
+
+	if *showVersion {
+		fmt.Println("orchestrator", version)
+		return
+	}
+
+	paths, err := common.Resolve()
+	if err != nil {
+		fatalf("resolve paths: %v", err)
+	}
+
+	if *serve {
+		serveMode(paths, *addr, !*noBrowser)
+		return
+	}
+	headless(paths, *runIDs, *tasklist, *jobs, *timeout)
+}
+
+func serveMode(paths *cli.ResolvedPaths, addr string, openBrowser bool) {
+	reg := loadRegistry(paths.OutputDir)
+	_ = reg.Scan(paths.InputDir)
+
+	csvPath := filepath.Join(paths.InputDir, core.TasklistFilename)
+	var tasks []*core.Task
+	if tl, err := core.LoadTasklist(csvPath); err == nil {
+		tasks = tl.Tasks
+		reg.Upsert(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
+		reg.SetActive(tl.Path)
+	} else {
+		fmt.Printf("⚠️  no default tasklist: %v\n", err)
+	}
+	_ = reg.Save()
+
+	if err := web.Serve(addr, web.New(tasks, paths.OutputDir, reg), openBrowser); err != nil {
+		fatalf("serve: %v", err)
+	}
+}
+
+func loadRegistry(outputDir string) *store.Registry {
+	path := filepath.Join(outputDir, "workspace.json")
+	reg, err := store.Load(path)
+	if err != nil {
+		fmt.Printf("⚠️  could not load registry: %v\n", err)
+		return store.New(path)
+	}
+	return reg
+}
+
+func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeout time.Duration) {
+	csvPath := tasklist
+	if csvPath == "" {
+		csvPath = filepath.Join(paths.InputDir, core.TasklistFilename)
+	}
+	tl, err := core.LoadTasklist(csvPath)
+	if err != nil {
+		fatalf("load tasklist: %v", err)
+	}
+
+	tasks := selectTasks(tl.Tasks, runIDs)
+	if len(tasks) == 0 {
+		fmt.Printf("⚠️  no tasks to run (tasklist: %s)\n", csvPath)
+		os.Exit(1)
+	}
+	for _, t := range tasks {
+		if err := t.Validate(); err != nil {
+			fatalf("invalid task: %v", err)
+		}
+	}
+
+	fmt.Printf("📋 orchestrator — %d task(s):\n", len(tasks))
+	for i, t := range tasks {
+		fmt.Printf("   %d. [%s] %s\n", i+1, t.ID, t.TaskName)
+	}
+	fmt.Println(strings.Repeat("=", 60))
+
+	runLog := openRunLog(paths.OutputDir, csvPath)
+	if runLog != nil {
+		defer runLog.Close()
+	}
+
+	rts := make([]runner.Task, len(tasks))
+	for i, t := range tasks {
+		rts[i] = runner.Task{ID: t.ID, AppPath: t.AppPath, Args: core.BuildArgs(t)}
+		fmt.Printf("\n▶ [%s] %s\n", t.ID, t.TaskName)
+	}
+	writer := func(id string) io.Writer { return runWriter(os.Stdout, runLog) }
+
+	start := time.Now()
+	results := runner.RunAll(context.Background(), rts, writer, runner.Options{Parallelism: jobs, Timeout: timeout}, nil)
+
+	failed := 0
+	for i, r := range results {
+		switch {
+		case r.Success:
+			fmt.Printf("✅ [%s] done (%.1fs)\n", tasks[i].ID, r.Duration.Seconds())
+		case r.Stopped:
+			fmt.Printf("⏹  [%s] stopped (%.1fs)\n", tasks[i].ID, r.Duration.Seconds())
+		case r.Skipped:
+			fmt.Printf("⏭  [%s] skipped\n", tasks[i].ID)
+		default:
+			failed++
+			fmt.Printf("❌ [%s] failed (%.1fs): %v\n", tasks[i].ID, r.Duration.Seconds(), r.Error)
+		}
+	}
+
+	fmt.Println(strings.Repeat("=", 60))
+	fmt.Printf("Summary: %d total, %d failed, %.2fs\n", len(tasks), failed, time.Since(start).Seconds())
+	if failed > 0 {
+		os.Exit(1)
+	}
+	fmt.Println("✅ all tasks completed")
+}
+
+func openRunLog(outputDir, csvPath string) *os.File {
+	f, err := logfile.Open(outputDir, core.TasklistBase(csvPath), time.Now(), csvPath)
+	if err != nil {
+		fmt.Printf("⚠️  could not open log file: %v\n", err)
+		return nil
+	}
+	fmt.Printf("📝 log: %s\n", f.Name())
+	return f
+}
+
+func runWriter(stdout io.Writer, logFile *os.File) io.Writer {
+	if logFile == nil {
+		return stdout
+	}
+	return io.MultiWriter(stdout, logFile)
+}
+
+func selectTasks(tasks []*core.Task, runIDs string) []*core.Task {
+	ids := splitComma(runIDs)
+	if len(ids) == 0 {
+		var out []*core.Task
+		for _, t := range tasks {
+			if t.Enabled {
+				out = append(out, t)
+			}
+		}
+		return out
+	}
+
+	byID := make(map[string]*core.Task, len(tasks))
+	for _, t := range tasks {
+		if _, dup := byID[t.ID]; !dup {
+			byID[t.ID] = t
+		}
+	}
+	var out []*core.Task
+	for _, id := range ids {
+		if t, ok := byID[id]; ok {
+			out = append(out, t)
+		} else {
+			fmt.Printf("⚠️  task not found: %s\n", id)
+		}
+	}
+	return out
+}
+
+func splitComma(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func fatalf(format string, a ...any) {
+	fmt.Printf("❌ "+format+"\n", a...)
+	os.Exit(1)
+}

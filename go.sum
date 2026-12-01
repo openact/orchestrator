@@ -1,0 +1,6 @@
+github.com/jszwec/csvutil v1.10.2 h1:3rrqcThAMQxIc9RFYLSPvANXM9R3rKB3r7MqY2V5M+U=
+github.com/jszwec/csvutil v1.10.2/go.mod h1:/E4ONrmGkwmWsk9ae9jpXnv9QT8pLHEPcCirMFhxG9I=
+github.com/openact/kit v0.1.0 h1:WlHyv+k3MiTPGtEK0gAs9k4NVQShfQ6Qk74Jm82Ci/k=
+github.com/openact/kit v0.1.0/go.mod h1:STlJ60vb7bdblVjaVBgTLmhEpcgIVYWnb/h09wrPeGI=
+golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
+golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=

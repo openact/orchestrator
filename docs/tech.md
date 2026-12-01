@@ -1,0 +1,144 @@
+# orchestrator 技术文档（tech）
+
+面向维护者：架构、构建（编译）、发布（部署）与关键实现要点。
+
+## 1. 概述
+
+`orchestrator` 是一个轻量任务编排器：读取 CSV 任务表，顺序或并发地调用外部命令行程序（模型 exe），把输出实时流到 Web UI / 日志文件。目标平台为 Windows Server 2019，产物为**自包含单 exe**，运行时零依赖。
+
+## 2. 目录结构
+
+```
+app/orchestrator/
+├── build.ps1               一键构建（前端 + 后端）
+├── cmd/orchestrator/main.go   入口：headless（默认）或 -serve（Web）
+├── frontend/               Vue3 + Vite + TypeScript（构建产物 → internal/web/static）
+├── internal/
+│   ├── core/               纯领域：Task / Tasklist / BuildArgs / CSV 读写（BOM + 原子写）
+│   ├── runner/             进程生命周期 + 并发调度（Run / RunAll）
+│   ├── events/             事件总线 + 环形缓冲回放
+│   ├── logfile/            懒创建运行日志
+│   ├── store/              任务表注册表（workspace.json）
+│   └── web/                HTTP transport（REST + SSE）+ go:embed 静态资源
+├── docs/                   技术文档（tech.md）与用户手册（manual.md）
+└── go.mod / go.sum
+```
+
+分层原则：`core` 不 import `net/http` / `os/exec` / HTML；`runner` 负责进程、`store` 负责持久化、`events` 负责消息；`web` 与 `cmd` 只是薄适配层。
+
+## 3. 技术栈
+
+- 后端：Go（`go 1.26`+），依赖 `github.com/openact/kit`（CLI flags/路径解析）、`github.com/jszwec/csvutil`、`golang.org/x/sys/windows`（Job 对象）。
+- 前端：Vue 3 + Vite + TypeScript，构建产物用 `go:embed` 打进 exe，运行时不需要 Node。
+- 工作区：本仓库在 monorepo `C:\dev\openact\go.work` 内，`kit` 解析到本地源码。
+
+## 4. 编译
+
+### 4.1 前置
+
+- Go 1.26+（`go version`）
+- Node.js 18+ 与 npm（仅构建前端需要）
+
+### 4.2 一键构建（推荐）
+
+在项目根目录 `app/orchestrator/` 下运行（`build.ps1` 就位于该目录）：
+
+```powershell
+.\build.ps1
+```
+
+等价于：
+
+```powershell
+# 1) 前端：安装依赖并构建，产物写入 ../internal/web/static
+cd frontend
+npm install
+npm run build
+cd ..
+
+# 2) 后端：注入版本号，编译单 exe
+$version = (Get-Date -Format "yyyyMMdd")
+go build -ldflags "-s -w -X main.version=$version" -o orchestrator.exe ./cmd/orchestrator
+```
+
+### 4.3 分步
+
+- 只改后端：`go build ./cmd/orchestrator`
+- 只改前端并热更新开发：`cd frontend; npm run dev`（Vite dev server，端口 34117，可配合后端代理）
+- 版本号：`-X main.version=...` 注入到 `main.version`，用 `orchestrator.exe -version` 查看。
+
+### 4.4 注意
+
+- 前端产物 `internal/web/static/`（固定文件名 `assets/index.js` / `assets/index.css`）**已提交到仓库**，克隆后可直接 `go build` / `go test`，无需先装 npm。改前端后重跑 `build.ps1` 即可刷新它。
+- `build.ps1` 使用 `npm install`（首次生成 `package-lock.json`）；CI 中可改用 `npm ci`。
+
+## 5. 发布 / 部署（发布模型）
+
+### 5.1 产物形态
+
+- `orchestrator.exe` 为**纯 Go 静态编译**（代码无 cgo），不依赖 VC++ 运行时、Node、WebView2 等任何运行时组件。
+- 前端静态资源已 `go:embed` 进 exe，**无需额外分发 Web 文件**。
+- 建议显式声明 `CGO_ENABLED=0` 以保证静态（当前代码天然无 cgo，显式声明更稳妥）：
+
+```powershell
+$env:CGO_ENABLED = "0"
+go build -ldflags "-s -w -X main.version=$version" -o orchestrator.exe ./cmd/orchestrator
+```
+
+### 5.2 部署到 Windows Server 2019
+
+1. 拷贝 `orchestrator.exe` 到目标机（任意目录）。
+2. 准备输入目录：默认 `input/tasklist.csv`（可用 `-input-dir` 指定其它目录）。
+3. 拷贝被调度的**模型 exe**（任务表里 `APP_PATH` 指向的程序）及其数据/配置目录到目标机。
+4. 运行：
+   - **Web UI**：`orchestrator.exe -serve`（会启动浏览器；需目标机已装 Chrome）。
+   - **无浏览器/批处理**：`orchestrator.exe`（headless，默认模式）。
+
+目标机只需自带组件 + Chrome；headless 路径连浏览器都不需要。
+
+### 5.3 关于浏览器（Server 2019）
+
+Server 2019 默认浏览器可能是 IE11（跑不动 Vue SPA）。程序启动时 `openURL` 会**优先探测并启动 Chrome**（`ProgramFiles` / `ProgramFiles(x86)` / `LocalAppData` 下的 `Google\Chrome\Application\chrome.exe`），找不到才回退系统默认浏览器。若目标机无 Chrome，请用 headless 模式，或用 `-no-browser` 后手动在 Chrome 打开 `http://<addr>`。
+
+### 5.4 GUI 无控制台变体（可选）
+
+当前 `orchestrator.exe` 带控制台窗口（headless 输出需要）。若需要双击无黑框的 GUI 版本，可加 `-H windowsgui` 单独编译一个 GUI 变体；注意该变体看不到 headless 的 stdout，仅适合 `-serve` 场景：
+
+```powershell
+go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator-gui.exe ./cmd/orchestrator
+```
+
+## 6. 关键实现要点
+
+- **进程生命周期**（`internal/runner`）：`exec.Command` + `WaitDelay`（防止孙进程继承句柄导致 `Wait` 挂起）；取消/超时通过 `context`，`cancelProcess` 用 `taskkill /T /F` 杀整棵进程树（回退 `Process.Kill`）；Windows Job 对象 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 保证本进程退出时清理子进程树。
+- **并发**（`runner.RunAll`）：worker 池，`Options{Parallelism, FailFast, Timeout}`；`FailFast` 在首个失败时取消整个 run；结果按输入序返回；`Result.Skipped`（fail-fast 下未启动）与 `Result.Stopped`（被取消）区分。
+- **事件总线**（`internal/events`）：带自增 `seq` + 环形缓冲回放；SSE 连接时先发 snapshot 再回放再 live，客户端可按 `seq` 去重。
+- **多任务表**（`internal/store`）：注册表持久化到 `output/workspace.json`（原子写），启动扫描 `input/*.csv`，`active` 记录当前任务表。
+- **日志**（`internal/logfile`）：懒创建于 run 开始时，路径 `output/YYYYMMDD/<tasklist>_HHMMSSmmm.log`，毫秒后缀防同秒碰撞。
+- **任务身份**：`Task.Key()` = `SourceFile|ID` 复合键，跨任务表稳定。
+
+## 7. HTTP API 速查
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/tasks` | 当前任务表的所有任务 |
+| POST | `/api/tasks` | 全量替换并保存到 CSV（body = Task[]） |
+| GET | `/api/state` | `{running}` |
+| POST | `/api/run` | 运行（body：`ids`/`parallelism`/`failFast`/`timeoutSecs`） |
+| POST | `/api/stop` | 停止当前 run |
+| GET | `/api/events` | SSE 事件流 |
+| GET | `/api/lists` | `{active, lists}` |
+| POST | `/api/lists/activate` | 加载并切换任务表（body：`{path}`） |
+| DELETE | `/api/lists/remove?path=` | 注销任务表（不删文件） |
+
+SSE 事件类型：`snapshot`、`start`、`progress`、`taskStatus`（running/done/failed/stopped/skipped）、`log`、`logfile`、`done`、`csvReloaded`。
+
+## 8. 测试
+
+```powershell
+go test ./...          # 单元测试
+go test -race ./...    # 含并发竞态检测
+go vet ./...
+```
+
+测试覆盖：参数分词、任务校验、CSV 读写（含 BOM round-trip）、事件总线、日志路径、进程生命周期（含超时/杀树）、并发调度（含并行时序、fail-fast、超时）、注册表、HTTP handlers（tasks/lists/run/SSE）。

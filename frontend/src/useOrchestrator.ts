@@ -1,0 +1,133 @@
+import { ref } from 'vue'
+import type { Task, TasklistEntry, ServerEvent, LogLine } from './types'
+import { api } from './api'
+
+const MAX_LOG = 5000
+
+export function useOrchestrator() {
+  const tasks = ref<Task[]>([])
+  const lists = ref<TasklistEntry[]>([])
+  const activeList = ref('')
+  const running = ref(false)
+  const statuses = ref<Record<string, string>>({})
+  const durations = ref<Record<string, string>>({})
+  const logs = ref<LogLine[]>([])
+  const progress = ref('')
+  const notice = ref('')
+
+  function pushLog(id: string, text: string, level: LogLine['level']) {
+    logs.value.push({ id, text, level })
+    if (logs.value.length > MAX_LOG) {
+      logs.value.splice(0, logs.value.length - MAX_LOG)
+    }
+  }
+
+  async function refresh() {
+    try {
+      const [t, l] = await Promise.all([api.tasks(), api.lists()])
+      tasks.value = t
+      lists.value = l.lists
+      activeList.value = l.active
+    } catch (e) {
+      notice.value = 'load failed: ' + (e as Error).message
+    }
+  }
+
+  async function run(parallelism: number, failFast: boolean) {
+    if (running.value) return
+    logs.value = []
+    statuses.value = {}
+    durations.value = {}
+    try {
+      await api.run(parallelism, failFast)
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
+  async function stop() {
+    try {
+      await api.stop()
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
+  async function activate(path: string) {
+    if (!path) return
+    try {
+      await api.activate(path)
+      await refresh()
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
+  async function remove(path: string) {
+    if (!path) return
+    try {
+      await api.remove(path)
+      await refresh()
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
+  async function save() {
+    try {
+      await api.saveTasks(tasks.value)
+    } catch (e) {
+      notice.value = 'save failed: ' + (e as Error).message
+    }
+  }
+
+  function addTask(task: Task) {
+    tasks.value.push(task)
+    void save()
+  }
+  function updateTask(index: number, task: Task) {
+    tasks.value[index] = task
+    void save()
+  }
+  function removeTask(index: number) {
+    tasks.value.splice(index, 1)
+    void save()
+  }
+
+  function onEvent(ev: ServerEvent) {
+    const d = ev.data ?? {}
+    switch (ev.type) {
+      case 'snapshot':
+        running.value = !!d.running
+        break
+      case 'start':
+        progress.value = `0 / ${d.total}`
+        break
+      case 'progress':
+        progress.value = `${d.current} / ${d.total}`
+        break
+      case 'taskStatus':
+        statuses.value[d.id] = d.status
+        if (d.duration) durations.value[d.id] = d.duration
+        break
+      case 'log':
+        pushLog(d.id, d.text ?? '', /(error|failed|panic|fatal)/i.test(d.text ?? '') ? 'error' : 'info')
+        break
+      case 'logfile':
+        pushLog('', '📝 log: ' + (d.path ?? ''), 'event')
+        break
+      case 'done':
+        running.value = false
+        progress.value = ''
+        break
+      case 'csvReloaded':
+        void refresh()
+        break
+    }
+  }
+
+  return {
+    tasks, lists, activeList, running, statuses, durations, logs, progress, notice,
+    refresh, run, stop, activate, remove, save, addTask, updateTask, removeTask, onEvent,
+  }
+}
