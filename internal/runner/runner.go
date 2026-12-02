@@ -28,6 +28,11 @@ type Result struct {
 // exited while descendants keep inherited pipes open.
 func Run(ctx context.Context, appPath string, args []string, w io.Writer) Result {
 	res := Result{StartTime: time.Now()}
+	if err := ctx.Err(); err != nil {
+		res.Stopped = true
+		res.Error = err
+		return res
+	}
 
 	cmd := exec.Command(appPath, args...)
 	applyPlatformAttrs(cmd)

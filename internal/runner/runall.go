@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"io"
 	"sync"
 	"time"
@@ -21,6 +22,13 @@ type Options struct {
 	Parallelism int           // <= 1 means sequential
 	FailFast    bool          // cancel the whole run on the first failure
 	Timeout     time.Duration // per-task timeout (0 = no limit)
+	// OnTaskStart fires right before a task's process starts; cancel aborts
+	// that task only. OnTaskEnd fires when the task finishes.
+	OnTaskStart func(id string, cancel context.CancelFunc)
+	OnTaskEnd   func(id string)
+	// ShouldSkip is consulted before a task starts; returning true marks the
+	// task as stopped without running it (used for "stop this queued task").
+	ShouldSkip func(id string) bool
 }
 
 // RunAll executes tasks concurrently (up to Parallelism at a time) and returns
@@ -40,10 +48,21 @@ func RunAll(ctx context.Context, tasks []Task, w func(id string) io.Writer, opts
 				callDone(onDone, i, results[i])
 				continue
 			}
+			if opts.ShouldSkip != nil && opts.ShouldSkip(t.ID) {
+				results[i] = skippedByUser()
+				callDone(onDone, i, results[i])
+				continue
+			}
 			tc, tcancel := taskContext(runCtx, opts.Timeout)
+			if opts.OnTaskStart != nil {
+				opts.OnTaskStart(t.ID, tcancel)
+			}
 			results[i] = Run(tc, t.AppPath, t.Args, w(t.ID))
+			if opts.OnTaskEnd != nil {
+				opts.OnTaskEnd(t.ID)
+			}
 			tcancel()
-			if opts.FailFast && !results[i].Success {
+			if opts.FailFast && isFailure(results[i]) {
 				cancel()
 			}
 			callDone(onDone, i, results[i])
@@ -68,10 +87,21 @@ func RunAll(ctx context.Context, tasks []Task, w func(id string) io.Writer, opts
 					callDone(onDone, idx, results[idx])
 					continue
 				}
+				if opts.ShouldSkip != nil && opts.ShouldSkip(tasks[idx].ID) {
+					results[idx] = skippedByUser()
+					callDone(onDone, idx, results[idx])
+					continue
+				}
 				tc, tcancel := taskContext(runCtx, opts.Timeout)
+				if opts.OnTaskStart != nil {
+					opts.OnTaskStart(tasks[idx].ID, tcancel)
+				}
 				results[idx] = Run(tc, tasks[idx].AppPath, tasks[idx].Args, w(tasks[idx].ID))
+				if opts.OnTaskEnd != nil {
+					opts.OnTaskEnd(tasks[idx].ID)
+				}
 				tcancel()
-				if opts.FailFast && !results[idx].Success {
+				if opts.FailFast && isFailure(results[idx]) {
 					cancel()
 				}
 				callDone(onDone, idx, results[idx])
@@ -82,15 +112,25 @@ func RunAll(ctx context.Context, tasks []Task, w func(id string) io.Writer, opts
 	return results
 }
 
+func isFailure(r Result) bool {
+	return !r.Success && !r.Skipped && !(r.Stopped && errors.Is(r.Error, context.Canceled))
+}
+
 func skipped(ctx context.Context) Result {
 	return Result{StartTime: time.Now(), Skipped: true, Error: ctx.Err()}
+}
+
+// skippedByUser marks a queued task the user stopped before it started.
+func skippedByUser() Result {
+	return Result{StartTime: time.Now(), Skipped: true}
 }
 
 func taskContext(ctx context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
 	if timeout > 0 {
 		return context.WithTimeout(ctx, timeout)
 	}
-	return ctx, func() {}
+	// Always derive a cancellable context so a single task can be stopped.
+	return context.WithCancel(ctx)
 }
 
 func callDone(onDone func(int, Result), i int, r Result) {

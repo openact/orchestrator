@@ -28,7 +28,7 @@
 
 ### Phase 1 — 运行闭环（Prefect 风格）· ✅ 已完成
 
-- ✅ **运行历史（Runs）**：`internal/runlog` 结构化索引（`output/runs/<id>.json`）+ `GET /api/runs` / `GET /api/runs/log?id=` + 前端 Runs 列表。
+- ✅ **运行历史（Runs）**：`internal/runlog` 结构化索引（`.work/runs/<id>.json`）+ `GET /api/runs` / `GET /api/runs/log?id=` + 前端 Runs 列表。
 - ✅ **运行时间线（Timeline）**：每任务一条横条（起止 / 耗时 / 状态色），按 stage 分组、上下错开。
 - ✅ **单次运行详情页**：元信息（时间 / 耗时 / 成功失败）+ 时间线 + 日志回看。
 - 已知限制：① 只在 **Web UI** 跑任务时记录（headless CLI 不记录）；② 时间线在**运行结束后**才可看（记录是跑完落盘）；③ 时间线暂无"点击展开任务详情"（仅 tooltip）。

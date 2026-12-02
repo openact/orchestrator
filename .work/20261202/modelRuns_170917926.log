@@ -1,0 +1,605 @@
+════════════════════════════════════════
+  orchestrator  —  2026-12-02 17:09:17
+  Task File : C:\dev\openact\app\orchestrator\input\modelRuns.csv
+════════════════════════════════════════
+
+2026/12/02 17:09:17 === ExcelOperator Started ===
+2026/12/02 17:09:17 Executable path: C:\dev\openact\app\modelALM\modelALM.exe
+2026/12/02 17:09:17 Executable directory: C:\dev\openact\app\modelALM
+2026/12/02 17:09:17 Working directory: C:\appData\modelALM\output\v34\.work
+2026/12/02 17:09:17 config directory: C:\dev\openact\app\modelALM\config
+2026/12/02 17:09:17 input directory: C:\dev\openact\app\modelALM\input
+2026/12/02 17:09:17 output directory: C:\appData\modelALM\output\v34
+2026/12/02 17:09:17 === modelValuationEV Started ===
+2026/12/02 17:09:17 Executable path: C:\dev\openact\app\modelValuationEV\modelValuationEV.exe
+2026/12/02 17:09:17 Executable directory: C:\dev\openact\app\modelValuationEV
+2026/12/02 17:09:17 Working directory: C:\appData\modelValuationEV\outputs\v10\.work
+2026/12/02 17:09:17 config directory: C:\dev\openact\app\modelValuationEV\config
+2026/12/02 17:09:17 input directory: C:\dev\openact\app\modelValuationEV\input
+2026/12/02 17:09:17 output directory: C:\appData\modelValuationEV\outputs\v10
+Warning: Inputdirs 'esdLocations' not found. Defaulting to empty slice.
+Loaded enum ASSET_CLASS with 4 entries
+Loaded enum ASSET_VAL_BASIS with 2 entries
+Loaded enum ECONOMY with 36 entries
+Loaded enum ENUM_ASSET_TYPE with 4 entries
+Loaded enum ENUM_ASSET_VAL with 3 entries
+Loaded enum ENUM_ECON with 3 entries
+Loaded enum ESD_MEASURE_EQUIT with 2 entries
+Loaded enum ESD_TERMS_SPD with 13 entries
+Loaded enum ESD_TERMS_ZCB with 13 entries
+Loaded enum FUND with 18 entries
+Loaded enum LIAB_BS_VAR with 2 entries
+Loaded enum LIAB_CF_VAR with 4 entries
+Loaded enum LIAB_SEG with 32 entries
+Loaded enum POOL with 18 entries
+Loaded enum SPREAD_BAND with 6 entries
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\AssetRepBasis.fac  4 rows  514.3µs
+Loaded table assetrepbasis from C:\dev\openact\app\modelALM\input\tables\AssetRepBasis.fac (key: AssetRepBasis)
+cache/v3 LoadTable: C:\dev\openact\app\modelValuationEV\input\tables\EV_EPL.fac  124 rows  3.6336ms
+Loaded table epl from C:\dev\openact\app\modelValuationEV\input\tables\EV_EPL.fac (key: EPL)
+cache/v3 LoadTable: C:\dev\openact\app\modelValuationEV\input\tables\EV_InvRet.fac  13 rows  508.7µs
+Loaded table invret from C:\dev\openact\app\modelValuationEV\input\tables\EV_InvRet.fac (key: InvRet)
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\EPL.fac  192 rows  3.6161ms
+Loaded table epl from C:\dev\openact\app\modelALM\input\tables\EPL.fac (key: EPL)
+Registered ESD file esd from C:\dev\openact\app\modelALM\input\esds\RBC_MA_Base_CE.fac (key: ESD, size: 3733344 bytes)
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\ECON_202512.fac  36 rows  0s
+Loaded table econ from C:\dev\openact\app\modelALM\input\tables\ECON_202512.fac (key: Econ)
+cache/v3 LoadTable: C:\dev\openact\app\modelValuationEV\input\tables\EV_Param_method_4.fac  1433 rows  1.5597ms
+Loaded table param from C:\dev\openact\app\modelValuationEV\input\tables\EV_Param_method_4.fac (key: Param)
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\FUND_ASS.FAC  3 rows  0s
+Loaded table fund_ass from C:\dev\openact\app\modelALM\input\tables\FUND_ASS.FAC (key: FUND_ASS)
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\LIAB.fac  32 rows  0s
+Loaded table liab from C:\dev\openact\app\modelALM\input\tables\LIAB.fac (key: LIAB)
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\POOL_ASS.FAC  2 rows  0s
+Loaded table pool_ass from C:\dev\openact\app\modelALM\input\tables\POOL_ASS.FAC (key: POOL_ASS)
+✅ Table infos exported to: C:\appData\modelValuationEV\outputs\v10\results\RUN_001\.log\tables.csv
+Warning: Inputdirs 'cubeLocations' not found. Defaulting to empty slice.
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIO.yaml
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIS.yaml
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\ASSETS_BONDS_RN.FAC  7109 rows  3.1509ms
+Loaded table abonds from C:\dev\openact\app\modelALM\input\tables\ASSETS_BONDS_RN.FAC (key: aBonds)
+Loaded 105 variables for set 'calculatedVariables'
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIO.yaml
+cache/v3 LoadTable: C:\dev\openact\app\modelALM\input\tables\ASSETS_EQUITY_BASE.fac  19 rows  515.8µs
+Loaded table assets_equity_base from C:\dev\openact\app\modelALM\input\tables\ASSETS_EQUITY_BASE.fac (key: assets_equity_base)
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIS.yaml
+Loaded 105 variables for set 'storedVariables'
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIO_cumulative.yaml
+Loaded 74 variables for set 'aggregatedVariables'
+✅ Table infos exported to: C:\appData\modelALM\output\v34\results\RUN_001\.log\tables.csv
+Loaded vectorCube ZCB_CURVES: dims=[economy] retainPrev=true
+Loaded vectorCube SPD_CURVES: dims=[economy spreadband] retainPrev=true
+Loaded vectorCube RDF_CURVES: dims=[economy spreadband] retainPrev=false
+Loaded vectorCube ESD: dims=[economy class measure term] retainPrev=false
+Loaded scalarCube CASH_CF_PL: dims=[pool]
+Loaded scalarCube CASH_REPS_TOT: dims=[basis]
+Loaded scalarCube LIAB_BOX_BD_FL: dims=[fund]
+Loaded scalarCube FUND_ECONOMY: dims=[fund]
+Loaded scalarCube FUND_CASH_RET_PC: dims=[fund]
+Loaded scalarCube EQUITY_RNY_PC: dims=[economy]
+Loaded scalarCube SAA: dims=[pool class cat]
+Loaded scalarCube EQUITY_VALS_FL: dims=[fund basis]
+Loaded scalarCube EQUITY_VALS_PCB: dims=[pool cat basis]
+Loaded scalarCube EQUITY_RET_IDX: dims=[economy]
+Loaded scalarCube LIAB_CF_AD_SL_FC: dims=[liab_cf_var liab_seg]
+Loaded scalarCube FX_RATE: dims=[economy]
+Loaded scalarCube EXCH_RATE: dims=[fromecon toecon]
+Loaded scalarCube BOND_CF_PL: dims=[pool]
+Loaded scalarCube BOND_REPS_PCB: dims=[pool cat basis]
+Loaded scalarCube CASH_AD_FL: dims=[fund basis]
+Loaded scalarCube CASH_AD_PL: dims=[pool basis]
+Loaded scalarCube LIAB_CF_BD_PL: dims=[liab_cf_var pool]
+Loaded scalarCube LIAB_CF_BD_FL: dims=[liab_cf_var fund]
+Loaded scalarCube LIAB_CF_AD_FL: dims=[liab_cf_var fund]
+Loaded scalarCube LIAB_BOX_AD_FL: dims=[fund]
+Loaded scalarCube EQUITY_CF_TOT: dims=[]
+Loaded scalarCube LIAB_CF_BD_SL_FC: dims=[liab_cf_var liab_seg]
+Loaded scalarCube BOX_BD_FL: dims=[fund]
+Loaded scalarCube BOX_AD_PL: dims=[pool]
+Loaded scalarCube BOX_AD_FL: dims=[fund]
+Loaded scalarCube BOND_VALS_PL: dims=[pool basis]
+Loaded scalarCube BOND_REPS_TOT: dims=[basis]
+Loaded scalarCube ASSET_VALS_TOT: dims=[basis]
+Loaded scalarCube CASH_VALS_PL: dims=[pool basis]
+Loaded scalarCube BOND_VALS_FL: dims=[fund basis]
+Loaded scalarCube BOND_VALS_PCB: dims=[pool cat basis]
+Loaded scalarCube EQUITY_VALS_PL: dims=[pool basis]
+Loaded scalarCube EQUITY_VALS_TOT: dims=[basis]
+Loaded scalarCube EQUITY_CF_PL: dims=[pool]
+Loaded scalarCube EQUITY_ESG: dims=[economy measure]
+Loaded scalarCube EQUITY_REPS_PCB: dims=[pool cat basis]
+Loaded scalarCube CASH_VALS_TOT: dims=[basis]
+Loaded scalarCube BOND_VALS_TOT: dims=[basis]
+Loaded scalarCube BOND_CF_TOT: dims=[]
+Loaded scalarCube EQUITY_REPS_TOT: dims=[basis]
+Loaded scalarCube LIAB_CF_RAW: dims=[seg var timepoint]
+Loaded scalarCube LIAB_CF_AD_SL_LC: dims=[liab_cf_var liab_seg]
+Loaded scalarCube LIAB_CF_AD_PL: dims=[liab_cf_var pool]
+Loaded scalarCube LIAB_BOX_BD_PL: dims=[pool]
+Loaded scalarCube EQUITY_REPS_FL: dims=[fund basis]
+Loaded scalarCube CASH_REPS_FL: dims=[fund basis]
+Loaded scalarCube LIAB_BS_RAW: dims=[seg var timepoint]
+Loaded scalarCube LIAB_CF_BD_SL_LC: dims=[liab_cf_var liab_seg]
+Loaded scalarCube LIAB_BOX_AD_PL: dims=[pool]
+Loaded scalarCube LIAB_CF_EL: dims=[liab_cf_var]
+Loaded scalarCube BOX_BD_TOT: dims=[basis]
+Loaded scalarCube BOX_BD_PL: dims=[pool]
+Loaded scalarCube BOND_REPS_FL: dims=[fund basis]
+Loaded scalarCube ASSET_REPS_TOT: dims=[basis]
+Loaded scalarCube CASH_VALS_FL: dims=[fund basis]
+✅ Setting RUN_001 exported to: C:\appData\modelValuationEV\outputs\v10\results\RUN_001\.log\runsetting.yaml
+Loading variable set file: C:\dev\openact\app\modelALM\config\variablesets\ALM.yaml
+Loaded 111 variables for set 'calculatedVariables'
+Loading variable set file: C:\dev\openact\app\modelALM\config\variablesets\ALM.yaml
+Loaded 111 variables for set 'storedVariables'
+Loading variable set file: C:\dev\openact\app\modelALM\config\variablesets\ALM_acc.yaml
+Loaded 60 variables for set 'aggregatedVariables'
+Warning: Inputdirs 'esdLocations' not found. Defaulting to empty slice.
+cache/v3 LoadTable: C:\dev\openact\app\modelValuationEV\input\tables\EV_EPL.fac  124 rows  2.1379ms
+Loaded table epl from C:\dev\openact\app\modelValuationEV\input\tables\EV_EPL.fac (key: EPL)
+cache/v3 LoadTable: C:\dev\openact\app\modelValuationEV\input\tables\EV_InvRet.fac  13 rows  507.4µs
+Loaded table invret from C:\dev\openact\app\modelValuationEV\input\tables\EV_InvRet.fac (key: InvRet)
+✅ Setting RUN_001 exported to: C:\appData\modelALM\output\v34\results\RUN_001\.log\runsetting.yaml
+cache/v3 LoadTable: C:\dev\openact\app\modelValuationEV\input\tables\EV_Param_method_4.fac  1433 rows  1.0416ms
+Loaded table param from C:\dev\openact\app\modelValuationEV\input\tables\EV_Param_method_4.fac (key: Param)
+✅ Table infos exported to: C:\appData\modelValuationEV\outputs\v10\results\RUN_002\.log\tables.csv
+Warning: Inputdirs 'cubeLocations' not found. Defaulting to empty slice.
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIO.yaml
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIS.yaml
+Loaded 105 variables for set 'calculatedVariables'
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIO.yaml
+[ESDFile] index loaded: sims=1  K=2952  cols=107  from=C:\dev\openact\app\modelALM\input\esds\RBC_MA_Base_CE.fac.idx
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIS.yaml
+Loaded 105 variables for set 'storedVariables'
+Loading variable set file: C:\dev\openact\app\modelValuationEV\config\variablesets\CLIO_cumulative.yaml
+Loaded 74 variables for set 'aggregatedVariables'
+2026/12/02 17:09:18 Warning: StructureALM.csv 缺少列 "PreloadField" — 对应字段将为零值，可能导致后续错误
+batch.go - parsing assembly table: C:\dev\openact\app\modelALM\config\products\RiskCalc.csv
+Created product unit: ALM from factory: C:\dev\openact\app\modelALM\config\products\RiskCalc with preload  
+✅ Setting RUN_002 exported to: C:\appData\modelValuationEV\outputs\v10\results\RUN_002\.log\runsetting.yaml
+Running projection for unit: ALM
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\CLIO.csv
+Created product unit: CLIO from factory: C:\dev\openact\app\modelValuationEV\config\products\CLIO with preload  
+Created accumulation unit: accum from rules: C:\dev\openact\app\modelValuationEV\config\accumulations
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\Fund.csv
+Created product unit: Fund from factory: C:\dev\openact\app\modelValuationEV\config\products\Fund with preload CLIO 
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\Fund_Acc.csv
+Created product unit: FundAcc from factory: C:\dev\openact\app\modelValuationEV\config\products\Fund_Acc with preload Fund 
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\FoD.csv
+Created product unit: FoD from factory: C:\dev\openact\app\modelValuationEV\config\products\FoD with preload FundAcc 
+Running projection for unit: CLIO
+[esd_store] ZCB 样本 key="HKD_HKPAR:ZCB:PRICE:1"  val[stepToColIndex[0]=0]=0.962174
+[esd_store] stepToColIndex[0..2]=[0 1 2]  colKeys[0]=202606  timepoints[0]=202606
+[esd_store] sim=1  K=2952  types=[INFLN:INFLN_IDX ZCB:PRICE SPD_PC:4 EQUITY:RET_IDX EQUITY:RNY_PC SPD_PC:2 SPD_PC:3 VALN:DEF SPD_PC:1 SPD_PC:5]  cols=107  projSteps=1201
+Projection completed for product C_A280, ModelPoint 3, Simulation 1
+Projection completed for product C_090A, ModelPoint 4, Simulation 1
+Projection completed for product C_C420, ModelPoint 2, Simulation 1
+Projection completed for product C_097C, ModelPoint 1, Simulation 1
+Running projection for unit: accum
+Running projection for unit: Fund
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORB_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "DV_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "C_MATHRES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RBC_PVCF_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "FOD_BAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_RES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EQUITY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_PROPERTY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EXPENSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "ADJ_TO_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_DEFAULT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_INT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_NETCF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_CAT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LGV_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_AS_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EXPENSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_SPREAD_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RC_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_TVOG_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREM_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RI_COMM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORB_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LGV_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MARKET_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_INT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_CURR_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "TOT_EXP" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RI_PREM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_GI_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MARKET_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "PREM_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "GROSS_TRAN_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_SPREAD_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LGV_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_CE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_CE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EQUITY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EXPENSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "LOAN_OUTGO_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_CF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_MOCE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_CAT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "TOT_COMM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "ANNUITY_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "GROSS_TRAN_E" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "FOD_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RBC_PVOUTGO_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LAPSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LAPSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_CURR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_MOCE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LAPSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_GI_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_DEFAULT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_CAT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORB_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "MAT_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREM_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "FOD_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LIFE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_TVOG_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_PROPERTY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+Projection completed for product HK_PAR, ModelPoint 1, Simulation 1
+Projection completed for product HK_LGP, ModelPoint 3, Simulation 1
+Projection completed for product MO_PAR, ModelPoint 2, Simulation 1
+Running projection for unit: FundAcc
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "M_DISC_B" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "O_TAXBL_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INIT_NAV_ADJ_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_SPREAD_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LGV_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_CE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_CE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EQUITY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EXPENSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "LOAN_OUTGO_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_CF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_MOCE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "PROF_SOLVM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_CAT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "TOT_COMM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ANNUITY_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "GROSS_TRAN_E" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FOD_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_EV_RC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RES_METHOD" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RBC_PVOUTGO_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LAPSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LAPSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_CURR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INIT_NAV_ADJ_SOLV" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_MOCE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LAPSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_GI_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_DEFAULT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_CAT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORB_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "MAT_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREM_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FOD_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LIFE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_TVOG_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_PROPERTY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "SOLV_MARG_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "SOLV_INT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORB_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DV_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "C_MATHRES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RBC_PVCF_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FOD_BAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_RES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "MAX_AS_RES_RC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EQUITY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_PROPERTY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EXPENSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_TO_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_DEFAULT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "O_TAX" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_SPROF_B" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_INT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_NETCF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_CAT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "MAX_AS_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_EV_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_COL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LGV_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_AS_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EXPENSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_SPREAD_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RC_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "CF_METHOD" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INIT_PCR_SCAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_TVOG_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INC_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "TAX_SOLV_INT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "GROSS_PROFIT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_COC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREM_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RI_COMM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORB_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LGV_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INV_RET_RATE" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MARKET_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_INT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_CURR_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FUND_ID" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "TOT_EXP" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RI_PREM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INC_SOLV_MARG" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "NET_PROFIT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "OTAX_PROF_PC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_B_PC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_GI_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_CF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "SOLV_METHOD" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MARKET_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "PREM_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "GROSS_TRAN_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+Projection completed for product HK_PAR, ModelPoint 1, Simulation 1
+Projection completed for product HK_LGP, ModelPoint 3, Simulation 1
+Projection completed for product MO_PAR, ModelPoint 2, Simulation 1
+Running projection for unit: FoD
+[WARN] FoD: calculatedVariables 中 "MAT_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "FOD_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "DV_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "C_MATHRES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RBC_PVCF_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "FOD_BAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "EV_NETCF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "EV_AS_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RI_COMM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "TOT_EXP" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RI_PREM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "PREM_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "GROSS_TRAN_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "LOAN_OUTGO_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "TOT_COMM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "ANNUITY_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "GROSS_TRAN_E" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "FOD_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RBC_PVOUTGO_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+Projection completed for product MO, ModelPoint 2, Simulation 1
+Projection completed for product HK, ModelPoint 1, Simulation 1
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\CLIO.csv
+Created product unit: CLIO from factory: C:\dev\openact\app\modelValuationEV\config\products\CLIO with preload  
+Created accumulation unit: accum from rules: C:\dev\openact\app\modelValuationEV\config\accumulations
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\Fund.csv
+Created product unit: Fund from factory: C:\dev\openact\app\modelValuationEV\config\products\Fund with preload CLIO 
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\Fund_Acc.csv
+Created product unit: FundAcc from factory: C:\dev\openact\app\modelValuationEV\config\products\Fund_Acc with preload Fund 
+batch.go - parsing assembly table: C:\dev\openact\app\modelValuationEV\config\products\FoD.csv
+Created product unit: FoD from factory: C:\dev\openact\app\modelValuationEV\config\products\FoD with preload FundAcc 
+Running projection for unit: CLIO
+Projection completed for product C_090A, ModelPoint 4, Simulation 1
+Projection completed for product C_A280, ModelPoint 3, Simulation 1
+Projection completed for product C_C420, ModelPoint 2, Simulation 1
+Projection completed for product C_097C, ModelPoint 1, Simulation 1
+Running projection for unit: accum
+Running projection for unit: Fund
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LAPSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "DV_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "FOD_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MARKET_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_GI_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LGV_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "TOT_EXP" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RI_COMM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_CAT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREM_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "FOD_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_MOCE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_CURR_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EXPENSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LAPSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_INT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EQUITY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_GI_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "TOT_COMM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LGV_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RC_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_SPREAD_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RI_PREM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EXPENSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_PROPERTY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORB_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "ANNUITY_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "GROSS_TRAN_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RBC_PVOUTGO_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORB_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_TVOG_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_INT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "FOD_BAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORB_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_CAT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "C_MATHRES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "RBC_PVCF_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LAPSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_MOCE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_DEFAULT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "ADJ_TO_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_PROPERTY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MARKET_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "MAT_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_AS_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_SPREAD_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_DEFAULT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_PREM_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "PREM_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_OPL_CE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_TVOG_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EQUITY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_NETCF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "LOAN_OUTGO_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "GROSS_TRAN_E" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_EXPENSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_MORT_CAT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LGV_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_CURR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_CF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_PCR_LIFE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_CE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] Fund: calculatedVariables 中 "EV_RBC_RES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+Projection completed for product HK_PAR, ModelPoint 1, Simulation 1
+Projection completed for product MO_PAR, ModelPoint 2, Simulation 1
+Projection completed for product HK_LGP, ModelPoint 3, Simulation 1
+Running projection for unit: FundAcc
+[WARN] FundAcc: calculatedVariables 中 "INIT_PCR_SCAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DV_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FOD_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MARKET_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_GI_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "OTAX_PROF_PC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INC_SOLV_MARG" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "O_TAXBL_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LGV_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "TOT_EXP" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RI_COMM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_CAT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREM_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FOD_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_MOCE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_CURR_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EXPENSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LAPSE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "M_DISC_B" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_INT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EQUITY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_GI_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "TOT_COMM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LGV_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RC_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "MAX_AS_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_SPREAD_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RI_PREM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EXPENSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_B_PC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "O_TAX" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "NET_PROFIT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_SPROF_B" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_PROPERTY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORB_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ANNUITY_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "GROSS_TRAN_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RBC_PVOUTGO_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INV_RET_RATE" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "MAX_AS_RES_RC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "PROF_SOLVM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "SOLV_METHOD" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORB_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_EV_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INIT_NAV_ADJ_SOLV" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_TVOG_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_INT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FOD_BAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORB_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "SOLV_INT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_CAT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_CE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "C_MATHRES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RBC_PVCF_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LAPSE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_EV_RC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_MOCE_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_DEFAULT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "FUND_ID" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "ADJ_TO_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_PROPERTY_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MARKET_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "SOLV_MARG_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_CF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "RES_METHOD" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "MAT_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_AS_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREMGTH_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_SPREAD_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_DEFAULT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INIT_NAV_ADJ_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_PREM_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "PREM_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_OPL_CE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_TVOG_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "INC_MATH_RES" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EQUITY_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_NETCF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "LOAN_OUTGO_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "GROSS_TRAN_E" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_EXPENSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_CAT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LGV_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_CURR_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "CF_METHOD" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_CF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LIFE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_CE_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_RBC_RES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "TAX_SOLV_INT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_COL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_LAPSE_PV_DRIVER" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "EV_PCR_MORT_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "GROSS_PROFIT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FundAcc: calculatedVariables 中 "DISC_COC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+Projection completed for product MO_PAR, ModelPoint 2, Simulation 1
+Projection completed for product HK_LGP, ModelPoint 3, Simulation 1
+Projection completed for product HK_PAR, ModelPoint 1, Simulation 1
+Running projection for unit: FoD
+[WARN] FoD: calculatedVariables 中 "TOT_EXP" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RI_COMM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "FOD_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "TOT_COMM" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RI_PREM_TOT" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "ANNUITY_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "GROSS_TRAN_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RBC_PVOUTGO_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "FOD_BAL" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "C_MATHRES_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "RBC_PVCF_MA_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "MAT_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "EV_AS_IF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "PREM_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "EV_NETCF" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "LOAN_OUTGO_S" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "GROSS_TRAN_E" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "DV_OUTGO" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+[WARN] FoD: calculatedVariables 中 "FOD_INC" 不在产品 Batch 内（Included=0 或未注册），将被跳过
+Projection completed for product HK, ModelPoint 1, Simulation 1
+Projection completed for product MO, ModelPoint 2, Simulation 1
+Warning: Parameter 'bondFullScan' not found. Defaulting to 0.
+Projection completed in 1.654424s
+Projection completed for product FUND01, ModelPoint 1, Simulation 1
+Projection completed in 3.373188s

@@ -31,11 +31,21 @@ export const api = {
     body: JSON.stringify({ ids, parallelism, failFast }),
   }),
   stop: () => json<{ stopping: boolean }>('/api/stop', { method: 'POST' }),
-  shutdown: () => json<{ shuttingDown: boolean }>('/api/shutdown', {
+  stopTask: (id: string) => json<{ stopping: boolean; id: string }>('/api/tasks/stop', {
     method: 'POST',
-    headers: { 'X-Orchestrator-Client': 'web' },
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id }),
   }),
-  saveTasks: (tasks: Task[]) => json<{ status: string; count: number }>('/api/tasks', {
+  shutdown: async () => {
+    // The server tears down right after replying, so a 200 is enough; do not
+    // parse the body (it may be truncated if the connection closes early).
+    const r = await fetch('/api/shutdown', {
+      method: 'POST',
+      headers: { 'X-Orchestrator-Client': 'web' },
+    })
+    if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`)
+  },
+  saveTasks: (tasks: Task[], path: string) => json<{ status: string; count: number }>('/api/tasks' + qs({ path }), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(tasks),
@@ -47,6 +57,17 @@ export const api = {
   }),
   remove: (path: string) => json<{ removed: boolean }>('/api/lists/remove?path=' + encodeURIComponent(path), {
     method: 'DELETE',
+  }),
+  reloadList: () => json<{ path: string; count: number }>('/api/lists/reload', { method: 'POST' }),
+  newList: (path?: string) => json<{ path: string; count: number }>('/api/lists/new', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: path || '' }),
+  }),
+  readdList: (path: string) => json<{ path: string }>('/api/lists/readd', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
   }),
   browseFile: (title: string, initial?: string) => json<{ path: string }>('/api/browse-file' + qs({ title, initial: initial || '' })),
   browseDir: (title: string, initial?: string) => json<{ path: string }>('/api/browse-dir' + qs({ title, initial: initial || '' })),

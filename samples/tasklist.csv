@@ -1,0 +1,7 @@
+﻿ENABLED,STAGE,ID,TASK_NAME,DEPENDS_ON,APP_PATH,CONFIG_DIR,INPUT_DIR,DATA_DIR,OUTPUT_DIR,魔法参数,CONFIG_FILE,INPUT_FILE,OUTPUT_FILE
+true,0,T01,parse model,,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\appData\prophetResults\RBC_24YE_0331,C:\Users\P3Ultra\Desktop\prophet01,,,,
+true,1,T02,parse model,T01,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\appData\prophetResults\RBC_24YE_0331,C:\Users\P3Ultra\Desktop\prophet2,,,,
+true,0,T01_base,parse model,,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\appData\prophetResults\RBC_24YE_0331,C:\Users\P3Ultra\Desktop\prophet3,,,,
+true,0,T01_int_up,parse model,,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\appData\prophetResults\RBC_24YE_0331,C:\Users\P3Ultra\Desktop\prophet4,,,,
+true,0,T01_int_dn,parse model,,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\appData\prophetResults\RBC_24YE_0331,C:\Users\P3Ultra\Desktop\prophet5,,,,
+true,0,11,11,,C:\dev\openact\app\prwReader\prwReader.exe,,,,,,,,

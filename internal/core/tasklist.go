@@ -35,6 +35,9 @@ type Tasklist struct {
 	Tasks   []*Task
 }
 
+// ErrTasklistNotFound is returned (wrapped) when the tasklist path does not exist.
+var ErrTasklistNotFound = errors.New("tasklist not found")
+
 // LoadTasklist reads a tasklist CSV from path, filling SourceFile on every task.
 func LoadTasklist(path string) (*Tasklist, error) {
 	abs, err := filepath.Abs(path)
@@ -43,7 +46,10 @@ func LoadTasklist(path string) (*Tasklist, error) {
 	}
 	info, err := os.Stat(abs)
 	if err != nil {
-		return nil, fmt.Errorf("stat tasklist %q: %w", abs, err)
+		if os.IsNotExist(err) {
+			return nil, fmt.Errorf("%w: %s", ErrTasklistNotFound, abs)
+		}
+		return nil, fmt.Errorf("cannot read tasklist %s", abs)
 	}
 	if info.IsDir() {
 		return nil, fmt.Errorf("tasklist path is a directory, expected file: %q", abs)

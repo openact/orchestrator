@@ -7,6 +7,5 @@
 app: orchestrator
 include:
   - orchestrator.exe       # GUI 版：双击打开网页界面（无控制台窗口）
-  - orchestrator-cli.exe   # CLI 版：-headless 跑批 / 脚本
   - input                  # 任务表模板目录（tasklist.csv）
   - docs/manual.md         # 用户手册

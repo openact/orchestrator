@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Task } from '../types'
-import { Play, Pencil, Trash2 } from 'lucide-vue-next'
+import { Play, Square, Trash2 } from 'lucide-vue-next'
 
 defineProps<{
   tasks: Task[]
@@ -10,10 +10,10 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  edit: [index: number]
   remove: [index: number]
   toggle: [index: number]
   run: [index: number]
+  stop: [index: number]
   select: [index: number]
 }>()
 
@@ -67,7 +67,7 @@ function basename(path: string): string {
         <td class="actions" @click.stop>
           <div class="action-group">
             <button class="icon-btn run" title="Run this task" :aria-label="'Run ' + t.task_name" :disabled="disabled" @click="emit('run', i)"><Play :size="14" /></button>
-            <button class="icon-btn" title="Edit task" :aria-label="'Edit ' + t.task_name" :disabled="disabled" @click="emit('edit', i)"><Pencil :size="14" /></button>
+            <button class="icon-btn danger" title="Stop this task" :aria-label="'Stop ' + t.task_name" :disabled="statuses[t.id] !== 'running' && statuses[t.id] !== 'waiting'" @click="emit('stop', i)"><Square :size="13" fill="currentColor" /></button>
             <button class="icon-btn danger" title="Delete task" :aria-label="'Delete ' + t.task_name" :disabled="disabled" @click="emit('remove', i)"><Trash2 :size="14" /></button>
           </div>
         </td>

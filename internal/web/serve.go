@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -52,24 +53,22 @@ func currentInstance(workspace Workspace) (instanceInfo, error) {
 }
 
 // Serve loads a workspace only after acquiring its listener. A second launch
-// reopens a compatible instance without loading or overwriting its registry.
+// of the same workspace reopens the compatible instance without loading or
+// overwriting its registry. A different workspace on the same port falls back
+// to the next free port so two orchestrators can run side by side.
 func Serve(addr string, workspace Workspace, openBrowser bool, load func() *Server) error {
 	instance, err := currentInstance(workspace)
 	if err != nil {
 		return fmt.Errorf("identify instance: %w", err)
 	}
-	ln, err := net.Listen("tcp", addr)
+	ln, reusedURL, err := listenWithFallback(addr, instance)
 	if err != nil {
-		if !addressInUse(err) {
-			return err
-		}
-		url := browserURL(addr)
-		if probeErr := probeInstance(url, instance); probeErr != nil {
-			return fmt.Errorf("%w; cannot reuse listener: %v; exit the old instance or use another -addr", err, probeErr)
-		}
-		log.Printf("reusing orchestrator web UI at %s", url)
+		return err
+	}
+	if reusedURL != "" {
+		log.Printf("reusing orchestrator web UI at %s", reusedURL)
 		if openBrowser {
-			return openURL(url)
+			return openURL(reusedURL)
 		}
 		return nil
 	}
@@ -86,6 +85,54 @@ func Serve(addr string, workspace Workspace, openBrowser bool, load func() *Serv
 		}()
 	}
 	return serveListener(ln, srv, instance)
+}
+
+// maxPortFallbacks bounds how many higher ports are tried when the requested
+// one belongs to a different workspace.
+const maxPortFallbacks = 20
+
+// listenWithFallback searches the whole fallback range for an existing
+// workspace, retaining the lowest free listener only if no match is found.
+func listenWithFallback(addr string, want instanceInfo) (ln net.Listener, reusedURL string, err error) {
+	host, portStr, splitErr := net.SplitHostPort(addr)
+	port, convErr := strconv.Atoi(portStr)
+	if splitErr != nil || convErr != nil || port <= 0 || port > 65535 {
+		ln, err = net.Listen("tcp", addr)
+		return ln, "", err
+	}
+	lastPort := min(port+maxPortFallbacks, 65535)
+	var firstFree net.Listener
+	defer func() {
+		if firstFree != nil && (err != nil || reusedURL != "") {
+			firstFree.Close()
+		}
+	}()
+	for candidatePort := port; candidatePort <= lastPort; candidatePort++ {
+		candidate := net.JoinHostPort(host, strconv.Itoa(candidatePort))
+		listener, listenErr := net.Listen("tcp", candidate)
+		if listenErr == nil {
+			if firstFree == nil {
+				firstFree = listener
+			} else {
+				listener.Close()
+			}
+			continue
+		}
+		if !addressInUse(listenErr) {
+			if firstFree == nil {
+				return nil, "", listenErr
+			}
+			continue
+		}
+		url := browserURL(candidate)
+		if probeInstance(url, want) == nil {
+			return nil, url, nil
+		}
+	}
+	if firstFree != nil {
+		return firstFree, "", nil
+	}
+	return nil, "", fmt.Errorf("ports %d..%d are all in use; exit an instance or pass another -addr", port, lastPort)
 }
 
 func browserURL(addr string) string {

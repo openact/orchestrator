@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -34,6 +35,13 @@ func main() {
 	timeout := flag.Duration("timeout", 0, "per-task timeout (0 = no limit)")
 	flag.Parse()
 
+	// The orchestrator's runtime data dir is ".work" (hidden). An explicit
+	// -output-dir still wins; a legacy "output" dir is migrated once.
+	if !flagWasSet("output-dir") {
+		common.OutputDir = ".work"
+		migrateLegacyOutputDir()
+	}
+
 	if *showVersion {
 		fmt.Println("orchestrator", version)
 		return
@@ -42,6 +50,11 @@ func main() {
 	paths, err := common.Resolve()
 	if err != nil {
 		fatalf("resolve paths: %v", err)
+	}
+	// The kit always creates <output>/.work; with output ".work" that would be
+	// ".work/.work" — drop it when empty.
+	if filepath.Base(paths.OutputDir) == ".work" {
+		_ = os.Remove(paths.WorkDir)
 	}
 
 	if *runHeadless {
@@ -54,23 +67,91 @@ func main() {
 func serveMode(paths *cli.ResolvedPaths, addr string, openBrowser bool) {
 	workspace := web.Workspace{InputDir: paths.InputDir, OutputDir: paths.OutputDir}
 	if err := web.Serve(addr, workspace, openBrowser, func() *web.Server {
-		reg := loadRegistry(paths.OutputDir)
-		_ = reg.Scan(paths.InputDir)
-
-		csvPath := filepath.Join(paths.InputDir, core.TasklistFilename)
-		srv := web.New(nil, paths.OutputDir, reg)
-		if tl, err := core.LoadTasklist(csvPath); err == nil {
-			reg.Upsert(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
-			reg.SetActive(tl.Path)
-			srv.SetTasks(tl.Tasks)
-		} else {
-			srv.SetLoadError(err.Error())
-		}
-		_ = reg.Save()
-		return srv
+		return loadServer(paths)
 	}); err != nil {
 		fatalf("serve: %v", err)
 	}
+}
+
+func loadServer(paths *cli.ResolvedPaths) *web.Server {
+	reg := loadRegistry(paths.OutputDir)
+	_ = reg.Scan(paths.InputDir)
+	reg.Prune()
+
+	csvPath := filepath.Join(paths.InputDir, core.TasklistFilename)
+	srv := web.New(nil, paths.OutputDir, reg)
+	srv.SetInputDir(paths.InputDir)
+
+	// Priority: last active list → input/tasklist.csv → the only CSV in input.
+	candidates := []string{reg.ActivePath(), csvPath}
+	if singles := inputCSVs(paths.InputDir); len(singles) == 1 {
+		candidates = append(candidates, singles[0])
+	}
+	for _, candidate := range candidates {
+		if candidate == "" {
+			continue
+		}
+		tl, err := core.LoadTasklist(candidate)
+		if err != nil {
+			if !errors.Is(err, core.ErrTasklistNotFound) {
+				srv.SetLoadError(err.Error())
+			}
+			continue
+		}
+		reg.Touch(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
+		reg.SetActive(tl.Path)
+		srv.SetTasklist(tl)
+		break
+	}
+	_ = reg.Save()
+	srv.StartWatcher()
+	return srv
+}
+
+// inputCSVs returns the .csv files directly under dir.
+func inputCSVs(dir string) []string {
+	items, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, it := range items {
+		if it.IsDir() || !strings.EqualFold(filepath.Ext(it.Name()), ".csv") {
+			continue
+		}
+		out = append(out, filepath.Join(dir, it.Name()))
+	}
+	return out
+}
+
+// flagWasSet reports whether the named flag was explicitly passed.
+func flagWasSet(name string) bool {
+	set := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == name {
+			set = true
+		}
+	})
+	return set
+}
+
+// migrateLegacyOutputDir renames a sibling "output" dir to ".work" when the
+// new dir does not exist yet, preserving the registry, run history and logs.
+func migrateLegacyOutputDir() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	base := filepath.Dir(exe)
+	newDir := filepath.Join(base, ".work")
+	oldDir := filepath.Join(base, "output")
+	if _, err := os.Stat(newDir); !os.IsNotExist(err) {
+		return
+	}
+	if _, err := os.Stat(oldDir); err != nil {
+		return
+	}
+	_ = os.Rename(oldDir, newDir)
 }
 
 func loadRegistry(outputDir string) *store.Registry {

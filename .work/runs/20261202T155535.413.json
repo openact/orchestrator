@@ -1,0 +1,74 @@
+{
+  "id": "20261202T155535.413",
+  "start": "2026-12-02T15:55:35.413249+08:00",
+  "end": "2026-12-02T15:57:01.6000118+08:00",
+  "durationSecs": 86.1867628,
+  "tasklist": "C:\\dev\\openact\\app\\orchestrator\\samples\\tasklist.csv",
+  "logFile": "C:\\dev\\openact\\app\\orchestrator\\.work\\20261202\\tasklist_155535413.log",
+  "operator": "Martin",
+  "total": 6,
+  "failed": 1,
+  "tasks": [
+    {
+      "id": "T01",
+      "name": "parse model",
+      "stage": 0,
+      "status": "done",
+      "start": "2026-12-02T15:55:35.4148811+08:00",
+      "end": "2026-12-02T15:55:52.2910079+08:00",
+      "durationSecs": 16.8761268,
+      "appPath": "C:\\dev\\openact\\app\\prwReader\\prwReader.exe"
+    },
+    {
+      "id": "T02",
+      "name": "parse model",
+      "stage": 1,
+      "status": "done",
+      "start": "2026-12-02T15:56:42.6936465+08:00",
+      "end": "2026-12-02T15:57:01.6000118+08:00",
+      "durationSecs": 18.9063653,
+      "appPath": "C:\\dev\\openact\\app\\prwReader\\prwReader.exe"
+    },
+    {
+      "id": "T01_base",
+      "name": "parse model",
+      "stage": 0,
+      "status": "done",
+      "start": "2026-12-02T15:55:52.2910079+08:00",
+      "end": "2026-12-02T15:56:08.0082087+08:00",
+      "durationSecs": 15.7172008,
+      "appPath": "C:\\dev\\openact\\app\\prwReader\\prwReader.exe"
+    },
+    {
+      "id": "T01_int_up",
+      "name": "parse model",
+      "stage": 0,
+      "status": "done",
+      "start": "2026-12-02T15:56:08.0082087+08:00",
+      "end": "2026-12-02T15:56:24.8534295+08:00",
+      "durationSecs": 16.8452208,
+      "appPath": "C:\\dev\\openact\\app\\prwReader\\prwReader.exe"
+    },
+    {
+      "id": "T01_int_dn",
+      "name": "parse model",
+      "stage": 0,
+      "status": "done",
+      "start": "2026-12-02T15:56:24.8534295+08:00",
+      "end": "2026-12-02T15:56:42.6139636+08:00",
+      "durationSecs": 17.7605341,
+      "appPath": "C:\\dev\\openact\\app\\prwReader\\prwReader.exe"
+    },
+    {
+      "id": "11",
+      "name": "11",
+      "stage": 0,
+      "status": "failed",
+      "start": "2026-12-02T15:56:42.6139636+08:00",
+      "end": "2026-12-02T15:56:42.6928169+08:00",
+      "durationSecs": 0.0788533,
+      "error": "exit status 1",
+      "appPath": "C:\\dev\\openact\\app\\prwReader\\prwReader.exe"
+    }
+  ]
+}

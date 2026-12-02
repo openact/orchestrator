@@ -1,4 +1,0 @@
-﻿ENABLED,STAGE,ID,TASK_NAME,DEPENDS_ON,APP_PATH,CONFIG_DIR,INPUT_DIR,DATA_DIR,OUTPUT_DIR,魔法参数,CONFIG_FILE,INPUT_FILE,OUTPUT_FILE,TASK_FILE
-true,0,T01,parse model,,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\appData\prophetResults\RBC_24YE_0331,C:\Users\P3Ultra\Desktop\prophet,,,,,
-true,1,T02,parse model,T01,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\appData\prophetResults\RBC_24YE_0331,C:\Users\P3Ultra\Desktop\prophet1,,,,,
-true,0,T01_ALS,parse model,T01,C:\dev\openact\app\prwReader\prwReader.exe,,C:\dev\openact\app\prwReader\input,C:\dev\openact\app\prwReader\data\CLIO_ALS,,,,,,

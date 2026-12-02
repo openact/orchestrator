@@ -62,7 +62,6 @@ type Task struct {
 	ConfigFile  string `csv:"CONFIG_FILE" yaml:"config_file,omitempty" json:"config_file,omitempty"`
 	InputFile   string `csv:"INPUT_FILE"  yaml:"input_file,omitempty"  json:"input_file,omitempty"`
 	OutputFile  string `csv:"OUTPUT_FILE" yaml:"output_file,omitempty" json:"output_file,omitempty"`
-	TaskFile    string `csv:"TASK_FILE"   yaml:"task_file,omitempty"   json:"task_file,omitempty"`
 
 	// SourceFile is the absolute path of the tasklist this task was loaded
 	// from. It is not persisted to CSV; it supplies the (sourceFile, ID)

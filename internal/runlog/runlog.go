@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -58,7 +59,11 @@ func (s *Store) Save(r *Record) error {
 	if err := os.MkdirAll(s.dir, 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(r, "", "  ")
+	stored := *r
+	if rel, ok := relativeLogPath(filepath.Dir(s.dir), r.LogFile); ok {
+		stored.LogFile = rel
+	}
+	data, err := json.MarshalIndent(&stored, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -99,6 +104,7 @@ func (s *Store) List() ([]*Record, error) {
 		if json.Unmarshal(b, &r) != nil {
 			continue
 		}
+		r.LogFile = s.resolveLogPath(r.LogFile)
 		out = append(out, &r)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Start.After(out[j].Start) })
@@ -115,5 +121,37 @@ func (s *Store) Get(id string) (*Record, error) {
 	if err := json.Unmarshal(b, &r); err != nil {
 		return nil, err
 	}
+	r.LogFile = s.resolveLogPath(r.LogFile)
 	return &r, nil
+}
+
+func relativeLogPath(base, path string) (string, bool) {
+	if path == "" {
+		return "", false
+	}
+	rel, err := filepath.Rel(base, path)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", false
+	}
+	return rel, true
+}
+
+func (s *Store) resolveLogPath(path string) string {
+	if path == "" {
+		return ""
+	}
+	base := filepath.Dir(s.dir)
+	if !filepath.IsAbs(path) {
+		return filepath.Join(base, path)
+	}
+	// Older records contain absolute paths under the pre-migration output dir.
+	if filepath.Base(base) == ".work" {
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			legacy := filepath.Join(filepath.Dir(base), "output")
+			if rel, ok := relativeLogPath(legacy, path); ok {
+				return filepath.Join(base, rel)
+			}
+		}
+	}
+	return path
 }

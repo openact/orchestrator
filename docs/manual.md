@@ -17,14 +17,14 @@
 .\orchestrator.exe
 ```
 
-3. 浏览器打开后，在页面上勾选/运行任务、看实时日志。没有任务表也能打开，页面会提示错误；把 `tasklist.csv` 放进 `input/` 后重启即可。
+3. 浏览器打开后，在页面上勾选/运行任务、看实时日志。没有任务表也能打开，页面会显示空状态引导——点 `📂 Load` 选一个 CSV，或点 `📄* New` 新建一个空任务表即可。
 
 ### 关闭与再次打开
 
 - **关闭浏览器不等于退出程序**：后台服务和正在运行的任务会继续执行。
 - 再次运行同一路径的 exe、使用相同输入/输出目录和监听地址时，会打开已有服务页面，新进程立即退出，不会重新加载任务表或覆盖已有工作区。`-no-browser` 时只确认已有服务，不打开页面。
 - 真正退出请点击页面右上角 **Exit program** 并确认。运行任务时该按钮不可用，需先点击 **Stop**，等任务完全停止后再退出。退出会通知所有已打开的页面，并释放端口和 EXE 文件占用。
-- 如果端口属于其他程序、不同工作区或不支持实例识别的旧版，启动会报错；请退出原程序或通过 `-addr` 换一个端口。
+- 启动时会检查指定端口及其后最多 20 个端口，优先复用相同 EXE、输入/输出目录的已有实例；即使较低端口后来空闲，也不会忽略较高端口的已有实例。未找到匹配实例时使用最低可用端口，不同工作区可并行运行；范围内没有可用端口时会报错，可通过 `-addr` 换一个范围。
 - Windows 下，运行中的旧 EXE 若被重新编译替换，可能留下被占用的 `orchestrator.exe~`。应先退出旧进程，再删除备份或重新构建，不要在程序运行时覆盖 EXE。首次从旧版升级时，没有 **Exit program** 按钮，需要在任务管理器结束旧进程一次（先确认任务已停止）。
 
 无浏览器环境跑批（headless，用 CLI 版）：
@@ -57,7 +57,7 @@
 | `-timeout` | `0` | 每任务超时（如 `30s`、`5m`），0 = 不限制 |
 | `-version` | — | 打印版本号 |
 | `-input-dir` | `input` | 输入目录（默认任务表所在地） |
-| `-output-dir` | `output` | 输出目录（日志 `output/YYYYMMDD/`、`output/workspace.json`） |
+| `-output-dir` | `.work` | 输出目录（日志 `.work/YYYYMMDD/`、`.work/workspace.json`） |
 
 示例：
 
@@ -84,14 +84,14 @@
 | `OUTPUT_DIR` |  | 作为 `-output-dir <值>` 传入程序；可留空，留空则不传该 flag |
 | `魔法参数` |  | 额外命令行参数（支持带空格的引号，如 `-flag "a b"`） |
 | `CONFIG_DIR` / `INPUT_DIR` / `DATA_DIR` |  | 作为 `-config-dir` / `-input-dir` / `-data-dir` 传入 |
-| `CONFIG_FILE` / `INPUT_FILE` / `OUTPUT_FILE` / `TASK_FILE` |  | 作为对应 flag 传入 |
+| `CONFIG_FILE` / `INPUT_FILE` / `OUTPUT_FILE` |  | 作为对应 flag 传入 |
 
 示例：
 
 ```csv
-ENABLED,STAGE,ID,TASK_NAME,DEPENDS_ON,APP_PATH,CONFIG_DIR,INPUT_DIR,DATA_DIR,OUTPUT_DIR,魔法参数,CONFIG_FILE,INPUT_FILE,OUTPUT_FILE,TASK_FILE
-true,0,T01,ALM 模型,,C:\app\modelALM.exe,C:\cfg\alm,C:\in,,C:\out\v1,,,,,
-false,1,T02,EV 模型,T01,C:\app\modelValuationEV.exe,,,,C:\out\ev1,,,,,
+ENABLED,STAGE,ID,TASK_NAME,DEPENDS_ON,APP_PATH,CONFIG_DIR,INPUT_DIR,DATA_DIR,OUTPUT_DIR,魔法参数,CONFIG_FILE,INPUT_FILE,OUTPUT_FILE
+true,0,T01,ALM 模型,,C:\app\modelALM.exe,C:\cfg\alm,C:\in,,C:\out\v1,,,,
+false,1,T02,EV 模型,T01,C:\app\modelValuationEV.exe,,,,C:\out\ev1,,,,
 ```
 
 > 字段 flag 会追加在 `魔法参数` 之后；`魔法参数` 用双引号包裹带空格的值。
@@ -117,10 +117,27 @@ flowchart LR
 
 ## 6. Web UI
 
-- **顶部标签**：**Tasks**（任务表）/ **Workflow**（工作流）/ **History**（运行历史）三个标签切换。
-- **Task List 下拉**：切换/移除任务表（自动扫描 `input/*.csv` 并登记）；下方显示完整 CSV 路径，同名文件可按路径区分。
-- **概览**：显示任务总数、启用数、本次已完成数和失败数。
-- **任务表**：启用勾选、阶段（Stage）、ID、名称、应用、状态、耗时；`＋ Add Task` 新增、`⊞ Matrix` 批量展开、行内 `✎` 编辑、`✕` 删除、`▶` 单跑（改动即时保存回 CSV）。阶段号在编辑弹窗中设置；应用名和路径分行显示，长路径截断，悬停查看完整内容；表格独立滚动。
+- **顶部标签**：**Tasks**（任务表）/ **Log**（实时日志）/ **History**（运行历史）。
+- **任务表管理**（Tasks 页顶部卡片）：
+  - 下拉 = **最近使用**的任务表，按最近打开排序；自动剔除已删除的文件，最多保留 20 条。悬停可看完整路径。
+  - `📂 Load`：浏览选择一个 CSV 并载入。
+  - `📄* New`：在 `input/` 下新建空任务表（`tasklist.csv`，已存在则 `tasklist-2.csv`…），只写表头。
+  - `⟳ Reload`：重新从磁盘读取当前任务表（CSV 在外部改过时用）。
+  - `🗑 Remove`：把任务表从最近列表移除（**不删文件**）。
+  - `↶ Undo`：撤销上一步任务表操作——切回上一个表，或把 Remove 掉的条目加回来。
+  - 没有任务表时显示空状态引导（不再报错）。
+  - 启动加载顺序：**上次活动的任务表 → `input/tasklist.csv` → `input/` 里唯一的 CSV → 空**；`input/` 只有一个 CSV 时会自动加载。
+  - 当前 CSV 在外部被修改后约 2 秒自动重载，包括启动后首次轮询之前的修改；运行中暂缓，空闲后再加载。重载失败会在状态栏提示并保留上次成功加载的任务，文件修复后自动重试。
+- **视图切换**：Task queue 卡片上方的 `List | Graph` 标签页。
+  - **List**：表格视图——启用勾选、Stage、ID、名称、依赖、应用、状态、耗时；行内 `▶` 单跑、`■` 单停、`🗑` 删除。
+  - **Graph**：把 `DEPENDS_ON` 画成箭头图（左→右），按拓扑层级着色；依赖成环会报错。
+- **任务队列**：`↶ Undo`（撤销一次任务编辑：新增/编辑/删除/矩阵展开）、`⊞ Matrix` 批量展开、`＋ Add Task` 新增。
+- **详情/编辑面板**：点击表格行或图节点，下方展开**始终可编辑**的详情面板（无弹窗）：
+  - `Identity`：Enabled / Stage / ID / Task Name / Depends On / 魔法参数。
+  - `Paths`：App Path 单行；`Dirs`（Config/Input/Data/Output）；`Files`（Config/Input/Output）。
+  - 改动后点 `Save` 写回 CSV；草稿任务（Add Task）用 `Add task` 追加 / `Cancel` 放弃。
+  - 运行期间面板只读，禁止保存；切换任务表会关闭旧详情，Undo 或重载会同步表单内容。旧页面未完成的校验、浏览或保存不会写入新任务表。
+  - 路径自动校验（不存在/类型不符标红），支持 Windows 原生浏览对话框。
 - **Matrix 批量展开**：点 `⊞ Matrix`，选一个基础任务，加若干维度（如 `场景` = Base,Bull,Bear、`产品` = A,B,C），一键展开成所有组合的任务（自动填 ID、输出目录、魔法参数）。
 
 ```mermaid
@@ -130,11 +147,11 @@ flowchart LR
     X --> G["生成任务<br/>T01_Base_A · T01_Base_B · T01_Base_C · ..."]
 ```
 
-- **Workflow 工作流**：把任务的 `DEPENDS_ON` 画成箭头图（左→右），一眼看清先后依赖；依赖成环会报错。
-- **History 运行历史**：每次 Web UI 跑完会记一条历史（时间、任务表名、N tasks · M failed、耗时、操作人）；点开看**横向时间线**（按 stage 分组、每任务一条横条、颜色表状态）+ 该次日志回看。
-- **运行栏**：`▶ Run enabled` 运行所有启用任务，`Parallel jobs` 设置并发数，`Stop on failure` 开启失败即停，`■ Stop` 停止运行；执行期间禁止修改任务和切换任务表。运行中标题栏会显示"● N running · M queued"。
-- **日志面板**：深色日志区实时滚动，错误行红色高亮，事件行蓝色；支持仅看错误、自动滚动、复制和清空。桌面窗口可拖动任务表与日志间的分隔条调节高度，也可聚焦分隔条后按上下方向键调整；窄屏或低高度窗口使用上下滚动布局。
-- **编辑弹窗**：依次显示 Config Dir、Input Dir、Data Dir、Output Dir，再显示魔法参数、Depends On；目录字段直接可见，可选文件字段放在 `Advanced files` 中。必填校验、路径自动校验（不存在/类型不符标红）、文件浏览和 Esc 关闭均可用。
+- **运行栏**：`▶ Run` 运行所有启用任务，`Parallel jobs` 设置并发数，`Stop on failure` 开启失败即停，`■ Stop` 停止整个运行；执行期间禁止修改任务和切换任务表。运行中标题栏会显示"● N running · M queued"。
+- **单独停止任务**：运行中，任务行 Actions 列的 `■` 只停止这一个任务，其它任务继续。**Running** 的立即终止进程树并记为 `stopped`；**Waiting**（还没排到）的立刻标记为 `skipped`，并在轮到时跳过不执行。即使启用 **Stop on failure**，手动单停也不触发全局停止；真正的执行失败和超时仍会触发。
+- **History 运行历史**：每次 Web UI 跑完会记一条历史（时间、任务表名、N tasks · M failed、耗时）；点开看**横向时间线**（按 stage 分组、每任务一条横条、颜色表状态）+ 该次日志回看。
+- **日志面板**：深色日志区实时滚动，错误行红色高亮，事件行蓝色；支持仅看错误、自动滚动、复制和清空。
+- **底部状态栏**：warning / error 提示显示在页面底部，不再挤占内容区。
 - **Browse 浏览**：使用 Windows 原生资源管理器样式的文件/目录选择器。字段为空时从 orchestrator.exe 所在目录打开；已有目录值时定位到该目录，已有文件值时定位到文件所在目录并预填文件名。相对路径以 orchestrator.exe 所在目录为基准；路径尚不存在时定位到最近的已存在父目录。取消不改变原值。
 
 ## 7. 并发与失败策略
@@ -145,9 +162,12 @@ flowchart LR
 
 ## 8. 日志与运行历史
 
-- 每次运行在 `output/YYYYMMDD/<任务表名>_HHMMSSmmm.log` 生成一个日志文件（只在真正开始跑时才创建）。
+- `.work/` 是 **orchestrator 自己的运行数据目录**（隐藏目录）：`workspace.json`（任务表状态）、`runs/`（运行历史）、`YYYYMMDD/`（日志）。它**不是**模型输出目录——模型产物写在各任务 CSV 的 `OUTPUT_DIR` 里。
+- 每次运行在 `.work/YYYYMMDD/<任务表名>_HHMMSSmmm.log` 生成一个日志文件（只在真正开始跑时才创建）。
 - 日志文件与 Web 界面内容一致；headless 模式下 stdout 与日志文件同时输出。
-- Web UI 每次运行还会在 `output/runs/` 留一条结构化运行记录（时间、状态、耗时、操作人、每任务起止），用于页面里的 **History** 历史回看；headless 跑批不生成这条记录。
+- Web UI 每次运行还会在 `.work/runs/` 留一条结构化运行记录（时间、状态、耗时、操作人、每任务起止），用于页面里的 **History** 历史回看；headless 跑批不生成这条记录。
+- 升级到 `.work` 后的首次启动会自动把旧的 `output/` 目录整体重命名为 `.work/`（保留任务表列表、历史与日志）；显式传 `-output-dir` 时以参数为准。
+- 旧历史中指向 `output/` 的日志绝对路径会兼容映射到迁移后的 `.work/`；新历史使用运行目录内的相对日志路径保存，移动运行数据目录后仍可回看。
 
 ## 9. 常见问题
 

@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -167,15 +168,76 @@ func TestServeReusesCompatibleInstance(t *testing.T) {
 	}
 }
 
-func TestServeRejectsOtherWorkspace(t *testing.T) {
+func TestListenWithFallbackDifferentWorkspace(t *testing.T) {
 	_, url, instance, _ := startLifecycleServer(t)
-	instance.OutputDir = t.TempDir()
-	err := Serve(strings.TrimPrefix(url, "http://"), instance.Workspace, false, func() *Server {
-		t.Error("conflicting launch loaded the workspace")
-		return New(nil, "", nil)
-	})
-	if err == nil || !strings.Contains(err.Error(), "different application, protocol, executable or workspace") {
-		t.Fatalf("unexpected error: %v", err)
+	instance.OutputDir = t.TempDir() // a different workspace
+
+	host, portStr, err := net.SplitHostPort(strings.TrimPrefix(url, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, _ := strconv.Atoi(portStr)
+
+	ln, reused, err := listenWithFallback(net.JoinHostPort(host, portStr), instance)
+	if err != nil {
+		t.Fatalf("fallback: %v", err)
+	}
+	if reused != "" {
+		t.Fatalf("expected a new listener, got reuse URL %q", reused)
+	}
+	defer ln.Close()
+	_, gotPortStr, _ := net.SplitHostPort(ln.Addr().String())
+	gotPort, _ := strconv.Atoi(gotPortStr)
+	if gotPort <= port {
+		t.Fatalf("expected a higher port, got %d (base %d)", gotPort, port)
+	}
+}
+
+func TestListenReusesFallbackAfterBasePortFreed(t *testing.T) {
+	dir := t.TempDir()
+	want, err := currentInstance(Workspace{InputDir: dir, OutputDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocker := httptest.NewServer(http.NotFoundHandler())
+	defer blocker.Close()
+	addr := strings.TrimPrefix(blocker.URL, "http://")
+	ln, _, err := listenWithFallback(addr, want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	existing := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, want)
+	}))
+	existing.Listener.Close()
+	existing.Listener = ln
+	existing.Start()
+	defer existing.Close()
+	blocker.Close()
+
+	second, reused, err := listenWithFallback(addr, want)
+	if second != nil {
+		second.Close()
+		t.Fatal("created a duplicate workspace listener")
+	}
+	if err != nil || reused != existing.URL {
+		t.Fatalf("reuse = %q, err = %v; want %s", reused, err, existing.URL)
+	}
+	released, err := net.Listen("tcp", addr)
+	if err != nil {
+		t.Fatalf("probe leaked the reserved base port: %v", err)
+	}
+	released.Close()
+}
+
+func TestListenWithFallbackPortZero(t *testing.T) {
+	ln, reused, err := listenWithFallback("127.0.0.1:0", instanceInfo{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	if reused != "" || ln.Addr().(*net.TCPAddr).Port == 0 {
+		t.Fatal("port zero did not create an ephemeral listener")
 	}
 }
 

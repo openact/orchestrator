@@ -1,10 +1,34 @@
 package core
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func TestSaveEmptyTasklistHasHeader(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "empty.csv")
+	if err := SaveTasklist(nil, path); err != nil {
+		t.Fatalf("SaveTasklist: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(data)
+	if !strings.Contains(s, "ENABLED") || !strings.Contains(s, "TASK_NAME") || !strings.Contains(s, "OUTPUT_FILE") {
+		t.Fatalf("empty tasklist missing header: %q", s)
+	}
+}
+
+func TestLoadTasklistNotFound(t *testing.T) {
+	_, err := LoadTasklist(filepath.Join(t.TempDir(), "missing.csv"))
+	if !errors.Is(err, ErrTasklistNotFound) {
+		t.Fatalf("err = %v, want ErrTasklistNotFound", err)
+	}
+}
 
 func TestLoadTasklist(t *testing.T) {
 	dir := t.TempDir()

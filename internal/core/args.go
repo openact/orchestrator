@@ -21,7 +21,6 @@ func BuildArgs(t *Task) []string {
 	add("-input-dir", t.InputDir)
 	add("-data-dir", t.DataDir)
 	add("-input-file", t.InputFile)
-	add("-task-file", t.TaskFile)
 	add("-output-dir", t.OutputDir)
 	add("-output-file", t.OutputFile)
 	return args

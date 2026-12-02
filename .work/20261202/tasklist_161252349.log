@@ -1,0 +1,164 @@
+════════════════════════════════════════
+  orchestrator  —  2026-12-02 16:12:52
+  Task File : C:\dev\openact\app\orchestrator\samples\tasklist.csv
+════════════════════════════════════════
+
+input: C:\appData\prophetResults\RBC_24YE_0331\Prophet.prw
+input: C:\appData\prophetResults\RBC_24YE_0331\Prophet.prw
+input: C:\appData\prophetResults\RBC_24YE_0331\Prophet.prw
+run elapsed: 1ms
+error: Prophet.prw not found in C:\dev\openact\app\prwReader\data
+input: C:\appData\prophetResults\RBC_24YE_0331\Prophet.prw
+input read and opened: 146ms
+input read and opened: 146ms
+input read and opened: 129ms
+input read and opened: 146ms
+table CSVs: starting
+table CSVs: starting
+table CSVs: starting
+table CSVs: starting
+table CSVs: completed in 1.42s
+enums: starting
+table CSVs: completed in 1.475s
+enums: starting
+table CSVs: completed in 1.504s
+enums: starting
+table CSVs: completed in 1.515s
+enums: starting
+enums: completed in 231ms
+constraints: starting
+enums: completed in 234ms
+constraints: starting
+enums: completed in 237ms
+constraints: starting
+enums: completed in 242ms
+constraints: starting
+constraints: completed in 666ms
+run settings: starting
+constraints: completed in 621ms
+run settings: starting
+run settings: completed in 34ms
+dimensions: starting
+dimensions: completed in 7ms
+variable groups: starting
+run settings: completed in 32ms
+dimensions: starting
+dimensions: completed in 10ms
+variable groups: starting
+constraints: completed in 642ms
+run settings: starting
+constraints: completed in 636ms
+run settings: starting
+run settings: completed in 46ms
+dimensions: starting
+run settings: completed in 40ms
+dimensions: starting
+dimensions: completed in 8ms
+variable groups: starting
+dimensions: completed in 11ms
+variable groups: starting
+variable groups: completed in 225ms
+structures: starting
+variable groups: completed in 222ms
+structures: starting
+variable groups: completed in 236ms
+structures: starting
+variable groups: completed in 236ms
+structures: starting
+structures: completed in 335ms
+sanitized names: starting
+sanitized names: completed in 12ms
+model and LibPivot.csv: starting
+structures: completed in 341ms
+sanitized names: starting
+sanitized names: completed in 10ms
+model and LibPivot.csv: starting
+structures: completed in 310ms
+sanitized names: starting
+structures: completed in 307ms
+sanitized names: starting
+sanitized names: completed in 10ms
+model and LibPivot.csv: starting
+sanitized names: completed in 11ms
+model and LibPivot.csv: starting
+model and LibPivot.csv: completed in 105ms
+Library.csv: starting
+model and LibPivot.csv: completed in 113ms
+Library.csv: starting
+model and LibPivot.csv: completed in 131ms
+Library.csv: starting
+model and LibPivot.csv: completed in 127ms
+Library.csv: starting
+Library.csv: completed in 254ms
+library YAML: starting
+Library.csv: completed in 282ms
+library YAML: starting
+Library.csv: completed in 271ms
+library YAML: starting
+Library.csv: completed in 278ms
+library YAML: starting
+library YAML: completed in 650ms
+catalog: starting
+catalog: completed in 23ms
+lexicon: starting
+library YAML: completed in 670ms
+catalog: starting
+catalog: completed in 24ms
+lexicon: starting
+library YAML: completed in 681ms
+catalog: starting
+catalog: completed in 21ms
+lexicon: starting
+library YAML: completed in 693ms
+catalog: starting
+catalog: completed in 19ms
+lexicon: starting
+lexicon: completed in 460ms
+product Markdown: starting
+lexicon: completed in 438ms
+product Markdown: starting
+lexicon: completed in 385ms
+product Markdown: starting
+lexicon: completed in 407ms
+product Markdown: starting
+product Markdown: completed in 45.747s
+output: C:\Users\P3Ultra\Desktop\prophet4\Prophet
+run elapsed: 50.354s
+product Markdown: completed in 45.769s
+output: C:\Users\P3Ultra\Desktop\prophet01\Prophet
+run elapsed: 50.412s
+product Markdown: completed in 45.79s
+output: C:\Users\P3Ultra\Desktop\prophet3\Prophet
+run elapsed: 50.465s
+input: C:\appData\prophetResults\RBC_24YE_0331\Prophet.prw
+input read and opened: 72ms
+table CSVs: starting
+table CSVs: completed in 1.183s
+enums: starting
+enums: completed in 155ms
+constraints: starting
+constraints: completed in 407ms
+run settings: starting
+run settings: completed in 27ms
+dimensions: starting
+dimensions: completed in 8ms
+variable groups: starting
+variable groups: completed in 156ms
+structures: starting
+structures: completed in 214ms
+sanitized names: starting
+sanitized names: completed in 9ms
+model and LibPivot.csv: starting
+model and LibPivot.csv: completed in 92ms
+Library.csv: starting
+Library.csv: completed in 123ms
+library YAML: starting
+library YAML: completed in 468ms
+catalog: starting
+catalog: completed in 22ms
+lexicon: starting
+lexicon: completed in 433ms
+product Markdown: starting
+product Markdown: completed in 16.508s
+output: C:\Users\P3Ultra\Desktop\prophet2\Prophet
+run elapsed: 19.897s

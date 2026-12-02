@@ -4,7 +4,7 @@ import type { Task } from '../types'
 import TaskDetail from './TaskDetail.vue'
 
 const props = defineProps<{ tasks: Task[]; statuses: Record<string, string>; disabled?: boolean }>()
-const emit = defineEmits<{ run: [id: string]; edit: [id: string]; remove: [id: string] }>()
+const emit = defineEmits<{ save: [id: string, task: Task] }>()
 
 const NODE_W = 170
 const NODE_H = 34
@@ -108,7 +108,7 @@ const selected = computed(() => props.tasks.find((t) => t.id === selectedId.valu
       </div>
     </div>
 
-    <TaskDetail v-if="selected" :task="selected" :statuses="statuses" :disabled="disabled"
-      @run="emit('run', $event)" @edit="emit('edit', $event)" @remove="emit('remove', $event)" @close="selectedId = null" />
+    <TaskDetail v-if="selected" :key="selectedId || ''" :task="selected" :statuses="statuses" :disabled="disabled"
+      @save="(id, t) => { emit('save', id, t); selectedId = t.id }" @close="selectedId = null" />
   </section>
 </template>

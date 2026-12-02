@@ -4,10 +4,116 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"io"
 	"testing"
 	"time"
 )
+
+func TestRunAllCancelSingleTask(t *testing.T) {
+	tasks := []Task{
+		{ID: "slow", AppPath: "cmd.exe", Args: []string{"/c", "ping", "-n", "30", "127.0.0.1"}},
+		{ID: "fast", AppPath: "cmd.exe", Args: []string{"/c", "echo", "hi"}},
+	}
+	opts := Options{
+		Parallelism: 2,
+		OnTaskStart: func(id string, cancel context.CancelFunc) {
+			if id == "slow" {
+				go func() {
+					time.Sleep(300 * time.Millisecond)
+					cancel()
+				}()
+			}
+		},
+	}
+	res := RunAll(context.Background(), tasks, func(string) io.Writer { return io.Discard }, opts, nil)
+	if !res[0].Stopped {
+		t.Fatalf("slow task should be stopped, got %+v", res[0])
+	}
+	if !res[1].Success {
+		t.Fatalf("fast task should succeed, got %+v", res[1])
+	}
+}
+
+func TestManualStopDoesNotTriggerFailFast(t *testing.T) {
+	for _, parallelism := range []int{1, 2} {
+		tasks := []Task{
+			{ID: "stopped", AppPath: "cmd.exe", Args: []string{"/c", "echo stopped"}},
+			{ID: "other", AppPath: "cmd.exe", Args: []string{"/c", "echo other"}},
+		}
+		opts := Options{
+			Parallelism: parallelism,
+			FailFast:    true,
+			OnTaskStart: func(id string, cancel context.CancelFunc) {
+				if id == "stopped" {
+					cancel()
+				}
+			},
+		}
+		w := func(string) io.Writer { return io.Discard }
+		res := RunAll(context.Background(), tasks, w, opts, nil)
+		if !res[0].Stopped || !errors.Is(res[0].Error, context.Canceled) || !res[1].Success {
+			t.Fatalf("parallelism %d: %+v", parallelism, res)
+		}
+		tasks[1].Stage = 1
+		res, err := RunDAG(context.Background(), tasks, w, opts, nil, nil)
+		if err != nil || !res[0].Stopped || !res[1].Success {
+			t.Fatalf("DAG stopped unrelated later stage: %+v, %v", res, err)
+		}
+	}
+}
+
+func TestManualStopLeavesConcurrentTaskRunning(t *testing.T) {
+	tasks := []Task{
+		{ID: "stopped", AppPath: "cmd.exe", Args: []string{"/c", "ping", "-n", "30", "127.0.0.1"}},
+		{ID: "other", AppPath: "cmd.exe", Args: []string{"/c", "ping", "-n", "2", "127.0.0.1"}},
+	}
+	res := RunAll(context.Background(), tasks, func(string) io.Writer { return io.Discard }, Options{
+		Parallelism: 2,
+		FailFast:    true,
+		OnTaskStart: func(id string, cancel context.CancelFunc) {
+			if id == "stopped" {
+				go func() {
+					time.Sleep(100 * time.Millisecond)
+					cancel()
+				}()
+			}
+		},
+	}, nil)
+	if !res[0].Stopped || !res[1].Success {
+		t.Fatalf("single stop affected another active task: %+v", res)
+	}
+}
+
+func TestTimeoutStillTriggersFailFast(t *testing.T) {
+	tasks := []Task{
+		{ID: "timeout", AppPath: "cmd.exe", Args: []string{"/c", "ping", "-n", "30", "127.0.0.1"}},
+		{ID: "later", AppPath: "cmd.exe", Args: []string{"/c", "echo later"}, Stage: 1},
+	}
+	res, err := RunDAG(context.Background(), tasks, func(string) io.Writer { return io.Discard },
+		Options{FailFast: true, Timeout: 100 * time.Millisecond}, nil, nil)
+	if err != nil || !errors.Is(res[0].Error, context.DeadlineExceeded) || !res[1].Skipped {
+		t.Fatalf("timeout did not trigger fail-fast: %+v, %v", res, err)
+	}
+}
+
+func TestRunAllSkipRequestedTask(t *testing.T) {
+	tasks := []Task{
+		{ID: "a", AppPath: "cmd.exe", Args: []string{"/c", "echo", "a"}},
+		{ID: "b", AppPath: "cmd.exe", Args: []string{"/c", "echo", "b"}},
+	}
+	opts := Options{
+		Parallelism: 1,
+		ShouldSkip:  func(id string) bool { return id == "b" },
+	}
+	res := RunAll(context.Background(), tasks, func(string) io.Writer { return io.Discard }, opts, nil)
+	if !res[0].Success {
+		t.Fatalf("a should succeed, got %+v", res[0])
+	}
+	if !res[1].Skipped {
+		t.Fatalf("b should be skipped without running, got %+v", res[1])
+	}
+}
 
 func TestRunAllSequential(t *testing.T) {
 	tasks := []Task{

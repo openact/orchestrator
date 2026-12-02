@@ -104,7 +104,7 @@ func runLevels(ctx context.Context, tasks []Task, w func(id string) io.Writer, o
 		}
 		if opts.FailFast {
 			for _, idx := range indices {
-				if !results[idx].Success && !results[idx].Skipped {
+				if isFailure(results[idx]) {
 					cancel()
 					break
 				}

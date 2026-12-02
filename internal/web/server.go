@@ -12,6 +12,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -29,17 +31,23 @@ var staticFiles embed.FS
 
 // Server serves the tasklist and run control over HTTP.
 type Server struct {
-	mu        sync.Mutex
-	tasks     []*core.Task
-	outputDir string
-	registry  *store.Registry
-	bus       *events.Bus
-	runs      *runlog.Store
-	running   bool
-	loadError string
-	cancel    context.CancelFunc
-	closing   bool
-	shutdown  chan struct{}
+	mu           sync.Mutex
+	tasks        []*core.Task
+	outputDir    string
+	inputDir     string
+	activePath   string
+	tasklistMod  time.Time
+	registry     *store.Registry
+	bus          *events.Bus
+	runs         *runlog.Store
+	running      bool
+	loadError    string
+	cancel       context.CancelFunc
+	taskCancels  map[string]context.CancelFunc
+	stopRequests map[string]bool
+	closing      bool
+	shutdown     chan struct{}
+	watchOnce    sync.Once
 }
 
 // New creates a Server over an initial tasklist. outputDir, when non-empty,
@@ -50,17 +58,91 @@ func New(tasks []*core.Task, outputDir string, registry *store.Registry) *Server
 		tasks = []*core.Task{}
 	}
 	s := &Server{tasks: tasks, outputDir: outputDir, registry: registry, bus: events.New(256), shutdown: make(chan struct{})}
+	if len(tasks) > 0 {
+		s.activePath = tasks[0].SourceFile
+	}
 	if outputDir != "" {
 		s.runs = runlog.Open(outputDir)
 	}
 	return s
 }
 
-// SetTasks replaces the tasklist (used when a tasklist is (re)loaded).
-func (s *Server) SetTasks(tasks []*core.Task) {
+// SetInputDir records the input directory (where new tasklists are created).
+func (s *Server) SetInputDir(dir string) {
 	s.mu.Lock()
-	s.tasks = tasks
+	s.inputDir = dir
 	s.mu.Unlock()
+}
+
+// ActivePath returns the path of the currently loaded tasklist ("" if none).
+func (s *Server) ActivePath() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.activePath
+}
+
+// SetTasklist installs the tasks and the modification time from the same load.
+func (s *Server) SetTasklist(tl *core.Tasklist) {
+	s.mu.Lock()
+	s.setTasklistLocked(tl)
+	s.mu.Unlock()
+}
+
+func (s *Server) setTasklistLocked(tl *core.Tasklist) {
+	s.tasks = tl.Tasks
+	if s.tasks == nil {
+		s.tasks = []*core.Task{}
+	}
+	s.activePath = tl.Path
+	s.tasklistMod = tl.ModTime
+	s.loadError = ""
+}
+
+// StartWatcher begins polling the active tasklist for on-disk changes and
+// reloads it. It is a no-op after the first call.
+func (s *Server) StartWatcher() {
+	s.watchOnce.Do(func() {
+		go s.watchLoop()
+	})
+}
+
+func (s *Server) watchLoop() {
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-s.shutdown:
+			return
+		case <-ticker.C:
+		}
+		s.reloadChangedTasklist()
+	}
+}
+
+func (s *Server) reloadChangedTasklist() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.running || s.closing || s.activePath == "" {
+		return
+	}
+	info, err := os.Stat(s.activePath)
+	if err == nil && info.ModTime().Equal(s.tasklistMod) && s.loadError == "" {
+		return
+	}
+	var tl *core.Tasklist
+	if err == nil {
+		tl, err = core.LoadTasklist(s.activePath)
+	}
+	if err != nil {
+		if s.loadError != err.Error() {
+			s.loadError = err.Error()
+			log.Printf("reload tasklist: %v", err)
+			s.bus.Publish("csvReloaded", map[string]string{"path": s.activePath})
+		}
+		return
+	}
+	s.setTasklistLocked(tl)
+	s.bus.Publish("csvReloaded", map[string]string{"path": tl.Path})
 }
 
 // SetLoadError records the tasklist load error (empty = none), surfaced via
@@ -77,6 +159,7 @@ func (s *Server) Handler() http.Handler {
 	sub, _ := fs.Sub(staticFiles, "static")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 	mux.HandleFunc("/api/tasks", s.handleTasks)
+	mux.HandleFunc("/api/tasks/stop", s.handleTaskStop)
 	mux.HandleFunc("/api/state", s.handleState)
 	mux.HandleFunc("/api/run", s.handleRun)
 	mux.HandleFunc("/api/stop", s.handleStop)
@@ -85,6 +168,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/lists", s.handleLists)
 	mux.HandleFunc("/api/lists/activate", s.handleListActivate)
 	mux.HandleFunc("/api/lists/remove", s.handleListRemove)
+	mux.HandleFunc("/api/lists/reload", s.handleListReload)
+	mux.HandleFunc("/api/lists/new", s.handleListNew)
+	mux.HandleFunc("/api/lists/readd", s.handleListReadd)
 	mux.HandleFunc("/api/browse-file", s.handleBrowseFile)
 	mux.HandleFunc("/api/browse-dir", s.handleBrowseDir)
 	mux.HandleFunc("/api/validate-path", s.handleValidatePath)
@@ -102,6 +188,9 @@ func (s *Server) isRunning() bool {
 func (s *Server) currentTasks() []*core.Task {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.tasks == nil {
+		return []*core.Task{}
+	}
 	return s.tasks
 }
 
@@ -122,6 +211,45 @@ func (s *Server) handleTasks(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// POST /api/tasks/stop — cancel a single running task.
+func (s *Server) handleTaskStop(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var body struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.ID == "" {
+		http.Error(w, "id required", http.StatusBadRequest)
+		return
+	}
+	s.mu.Lock()
+	cancel := s.taskCancels[body.ID]
+	running := s.running
+	queued := cancel == nil && running
+	if queued {
+		if s.stopRequests == nil {
+			s.stopRequests = make(map[string]bool)
+		}
+		s.stopRequests[body.ID] = true
+	}
+	s.mu.Unlock()
+
+	switch {
+	case cancel != nil:
+		cancel()
+	case queued:
+		// Not started yet: mark it skipped right away and let the runner skip it
+		// when its turn comes.
+		s.bus.Publish("taskStatus", map[string]any{"id": body.ID, "status": "skipped"})
+	default:
+		http.Error(w, "no run in progress", http.StatusConflict)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"stopping": true, "id": body.ID})
+}
+
 func (s *Server) saveTasks(w http.ResponseWriter, r *http.Request) {
 	var tasks []*core.Task
 	if err := json.NewDecoder(r.Body).Decode(&tasks); err != nil {
@@ -134,34 +262,66 @@ func (s *Server) saveTasks(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	path := s.activeCSVPath()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.canEditLocked(w) {
+		return
+	}
+	path := s.activeCSVPathLocked()
 	if path == "" {
 		http.Error(w, "no tasklist loaded", http.StatusBadRequest)
 		return
 	}
+	if expected := r.URL.Query().Get("path"); expected != "" && !samePath(expected, path) {
+		http.Error(w, "active tasklist changed; reload before saving", http.StatusConflict)
+		return
+	}
 	for _, t := range tasks {
+		if t.SourceFile != "" && !samePath(t.SourceFile, path) {
+			http.Error(w, "task belongs to another tasklist; reload before saving", http.StatusConflict)
+			return
+		}
 		t.SourceFile = path
 	}
 	if err := core.SaveTasklist(tasks, path); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	s.SetTasks(tasks)
+	saved, err := core.LoadTasklist(path)
+	if err != nil {
+		http.Error(w, "tasklist was saved but could not be reloaded: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	s.setTasklistLocked(saved)
 	s.bus.Publish("csvReloaded", map[string]string{"path": path})
-	writeJSON(w, http.StatusOK, map[string]any{"status": "saved", "count": len(tasks)})
+	writeJSON(w, http.StatusOK, map[string]any{"status": "saved", "count": len(saved.Tasks)})
 }
 
-func (s *Server) activeCSVPath() string {
+func (s *Server) activeCSVPathLocked() string {
+	if s.activePath != "" {
+		return s.activePath
+	}
 	if s.registry != nil {
 		if p := s.registry.ActivePath(); p != "" {
 			return p
 		}
 	}
-	tasks := s.currentTasks()
-	if len(tasks) > 0 {
-		return tasks[0].SourceFile
+	if len(s.tasks) > 0 {
+		return s.tasks[0].SourceFile
 	}
 	return ""
+}
+
+func (s *Server) canEditLocked(w http.ResponseWriter) bool {
+	if s.closing {
+		http.Error(w, "orchestrator is shutting down", http.StatusServiceUnavailable)
+		return false
+	}
+	if s.running {
+		http.Error(w, "tasks are running; stop them before editing", http.StatusConflict)
+		return false
+	}
+	return true
 }
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
@@ -188,14 +348,6 @@ func (s *Server) handleListActivate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	s.mu.Lock()
-	running := s.running
-	s.mu.Unlock()
-	if running {
-		http.Error(w, "already running", http.StatusConflict)
-		return
-	}
-
 	var body struct {
 		Path string `json:"path"`
 	}
@@ -204,19 +356,148 @@ func (s *Server) handleListActivate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.canEditLocked(w) {
+		return
+	}
 	tl, err := core.LoadTasklist(body.Path)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	s.SetTasks(tl.Tasks)
+	s.setTasklistLocked(tl)
 	if s.registry != nil {
-		s.registry.Upsert(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
+		s.registry.Touch(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
 		s.registry.SetActive(tl.Path)
 		_ = s.registry.Save()
 	}
 	s.bus.Publish("csvReloaded", map[string]string{"path": tl.Path})
 	writeJSON(w, http.StatusOK, map[string]any{"path": tl.Path, "count": len(tl.Tasks)})
+}
+
+// POST /api/lists/reload — re-read the active tasklist from disk.
+func (s *Server) handleListReload(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.canEditLocked(w) {
+		return
+	}
+	p := s.activePath
+	if p == "" {
+		http.Error(w, "no active tasklist", http.StatusBadRequest)
+		return
+	}
+	tl, err := core.LoadTasklist(p)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	s.setTasklistLocked(tl)
+	if s.registry != nil {
+		s.registry.Touch(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
+		_ = s.registry.Save()
+	}
+	s.bus.Publish("csvReloaded", map[string]string{"path": tl.Path})
+	writeJSON(w, http.StatusOK, map[string]any{"path": tl.Path, "count": len(tl.Tasks)})
+}
+
+// POST /api/lists/new — create an empty tasklist and make it active.
+func (s *Server) handleListNew(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var body struct {
+		Path string `json:"path"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.canEditLocked(w) {
+		return
+	}
+	inputDir := s.inputDir
+	path := body.Path
+	if path == "" {
+		if inputDir == "" {
+			http.Error(w, "no input directory configured", http.StatusInternalServerError)
+			return
+		}
+		ext := filepath.Ext(core.TasklistFilename)
+		base := strings.TrimSuffix(core.TasklistFilename, ext)
+		path = filepath.Join(inputDir, core.TasklistFilename)
+		for i := 2; ; i++ {
+			_, err := os.Stat(path)
+			if os.IsNotExist(err) {
+				break
+			}
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			path = filepath.Join(inputDir, fmt.Sprintf("%s-%d%s", base, i, ext))
+		}
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if _, err := os.Stat(abs); err == nil {
+		http.Error(w, "file already exists: "+abs, http.StatusConflict)
+		return
+	}
+	if err := core.SaveTasklist(nil, abs); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	tl, err := core.LoadTasklist(abs)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	s.setTasklistLocked(tl)
+	if s.registry != nil {
+		s.registry.Touch(store.Entry{Path: tl.Path, ModTime: tl.ModTime})
+		s.registry.SetActive(tl.Path)
+		_ = s.registry.Save()
+	}
+	s.bus.Publish("csvReloaded", map[string]string{"path": tl.Path})
+	writeJSON(w, http.StatusOK, map[string]any{"path": tl.Path, "count": len(tl.Tasks)})
+}
+
+// POST /api/lists/readd — re-add a path to the recent list (undo remove).
+func (s *Server) handleListReadd(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var body struct {
+		Path string `json:"path"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Path == "" {
+		http.Error(w, "path required", http.StatusBadRequest)
+		return
+	}
+	info, err := os.Stat(body.Path)
+	if err != nil {
+		http.Error(w, "tasklist not found", http.StatusNotFound)
+		return
+	}
+	if s.registry != nil {
+		s.registry.Touch(store.Entry{Path: body.Path, ModTime: info.ModTime()})
+		_ = s.registry.Save()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"path": body.Path})
 }
 
 func (s *Server) handleListRemove(w http.ResponseWriter, r *http.Request) {
@@ -229,9 +510,17 @@ func (s *Server) handleListRemove(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "path required", http.StatusBadRequest)
 		return
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.canEditLocked(w) {
+		return
+	}
 	if s.registry != nil {
 		s.registry.Remove(path)
 		_ = s.registry.Save()
+	}
+	if samePath(s.activePath, path) {
+		s.setTasklistLocked(&core.Tasklist{})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"removed": true})
 }
@@ -404,6 +693,8 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 		s.mu.Lock()
 		s.running = false
 		s.cancel = nil
+		s.taskCancels = nil
+		s.stopRequests = nil
 		s.mu.Unlock()
 		s.bus.Publish("done", map[string]any{})
 	}()
@@ -434,6 +725,33 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 	}
 
 	var completed int32
+	opts.OnTaskStart = func(id string, c context.CancelFunc) {
+		s.mu.Lock()
+		if s.taskCancels == nil {
+			s.taskCancels = make(map[string]context.CancelFunc)
+		}
+		s.taskCancels[id] = c
+		if s.stopRequests[id] {
+			delete(s.stopRequests, id)
+			c()
+		}
+		s.mu.Unlock()
+		s.bus.Publish("taskStatus", map[string]any{"id": id, "status": "running"})
+	}
+	opts.OnTaskEnd = func(id string) {
+		s.mu.Lock()
+		delete(s.taskCancels, id)
+		s.mu.Unlock()
+	}
+	opts.ShouldSkip = func(id string) bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.stopRequests[id] {
+			delete(s.stopRequests, id)
+			return true
+		}
+		return false
+	}
 	results, err := runner.RunDAG(ctx, rts, writer, opts,
 		func(i int, r runner.Result) {
 			n := atomic.AddInt32(&completed, 1)
@@ -445,11 +763,7 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 				"error":    errString(r.Error),
 			})
 		},
-		func(level int, indices []int) {
-			for _, idx := range indices {
-				s.bus.Publish("taskStatus", map[string]any{"id": tasks[idx].ID, "status": "running"})
-			}
-		})
+		nil)
 	if err != nil {
 		s.bus.Publish("log", map[string]any{"id": "orchestrator", "text": "run aborted: " + err.Error()})
 		for _, t := range tasks {

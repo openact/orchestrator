@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { Task, TasklistEntry, ServerEvent, LogLine, RunRecord } from './types'
 import { api } from './api'
 
@@ -20,6 +20,17 @@ export function useOrchestrator() {
   const runs = ref<RunRecord[]>([])
   const viewingRun = ref<RunRecord | null>(null)
   const runLogText = ref('')
+  type ListOp =
+    | { kind: 'switch'; from: string; to: string }
+    | { kind: 'remove'; path: string; wasActive: boolean }
+  const undoStack = ref<ListOp[]>([])
+  const redoStack = ref<ListOp[]>([])
+  const canUndo = computed(() => undoStack.value.length > 0)
+  const canForward = computed(() => redoStack.value.length > 0)
+  const taskUndoStack = ref<Task[][]>([])
+  const taskRedoStack = ref<Task[][]>([])
+  const canUndoTask = computed(() => taskUndoStack.value.length > 0)
+  const canForwardTask = computed(() => taskRedoStack.value.length > 0)
 
   function pushLog(id: string, text: string, level: LogLine['level']) {
     logs.value.push({ id, text, level })
@@ -31,8 +42,8 @@ export function useOrchestrator() {
   async function refresh() {
     try {
       const [t, l, s] = await Promise.all([api.tasks(), api.lists(), api.state()])
-      tasks.value = t
-      lists.value = l.lists
+      tasks.value = Array.isArray(t) ? t : []
+      lists.value = Array.isArray(l.lists) ? l.lists : []
       activeList.value = l.active
       loadError.value = s.error || ''
     } catch (e) {
@@ -60,6 +71,14 @@ export function useOrchestrator() {
     }
   }
 
+  async function stopOne(id: string) {
+    try {
+      await api.stopTask(id)
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
   async function shutdown() {
     if (running.value || exiting.value || exited.value) return
     if (!window.confirm('Exit Orchestrator? This stops the background service for all open tabs.')) return
@@ -68,7 +87,14 @@ export function useOrchestrator() {
       await api.shutdown()
       exited.value = true
     } catch (e) {
-      notice.value = (e as Error).message
+      const msg = (e as Error).message || ''
+      // A network error means the server already stopped; a message from a
+      // real refusal (running tasks / forbidden) should stay visible instead.
+      if (/fetch|network|load failed/i.test(msg)) {
+        exited.value = true
+      } else {
+        notice.value = msg
+      }
     } finally {
       exiting.value = false
     }
@@ -76,8 +102,16 @@ export function useOrchestrator() {
 
   async function activate(path: string) {
     if (!path) return
+    const prev = activeList.value
+    notice.value = ''
+    taskUndoStack.value = []
+    taskRedoStack.value = []
     try {
       await api.activate(path)
+      if (prev && prev !== path) {
+        undoStack.value.push({ kind: 'switch', from: prev, to: path })
+        redoStack.value = []
+      }
       await refresh()
     } catch (e) {
       notice.value = (e as Error).message
@@ -86,9 +120,45 @@ export function useOrchestrator() {
 
   async function remove(path: string) {
     if (!path) return
+    const wasActive = activeList.value === path
+    notice.value = ''
+    taskUndoStack.value = []
+    taskRedoStack.value = []
     try {
       await api.remove(path)
+      undoStack.value.push({ kind: 'remove', path, wasActive })
+      redoStack.value = []
       await refresh()
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
+  async function reload() {
+    notice.value = ''
+    taskUndoStack.value = []
+    taskRedoStack.value = []
+    try {
+      await api.reloadList()
+      await refresh()
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
+  async function newList() {
+    const prev = activeList.value
+    notice.value = ''
+    taskUndoStack.value = []
+    taskRedoStack.value = []
+    try {
+      await api.newList()
+      await refresh()
+      const to = activeList.value
+      if (prev && to && prev !== to) {
+        undoStack.value.push({ kind: 'switch', from: prev, to })
+        redoStack.value = []
+      }
     } catch (e) {
       notice.value = (e as Error).message
     }
@@ -96,27 +166,95 @@ export function useOrchestrator() {
 
   async function save() {
     try {
-      await api.saveTasks(tasks.value)
+      await api.saveTasks(tasks.value, activeList.value)
     } catch (e) {
       notice.value = 'save failed: ' + (e as Error).message
     }
   }
 
+  function snapshotTasks() {
+    taskUndoStack.value.push(tasks.value.map((t) => ({ ...t })))
+    if (taskUndoStack.value.length > 30) taskUndoStack.value.shift()
+    taskRedoStack.value = []
+  }
+
   function addTask(task: Task) {
-    tasks.value.push(task)
+    snapshotTasks()
+    tasks.value.push({ ...task, source: activeList.value })
     void save()
   }
   function addTasks(newTasks: Task[]) {
-    tasks.value.push(...newTasks)
+    snapshotTasks()
+    tasks.value.push(...newTasks.map((task) => ({ ...task, source: activeList.value })))
     void save()
   }
   function updateTask(index: number, task: Task) {
+    snapshotTasks()
     tasks.value[index] = task
     void save()
   }
   function removeTask(index: number) {
+    snapshotTasks()
     tasks.value.splice(index, 1)
     void save()
+  }
+
+  // Undo the last in-list task change (add / edit / delete / matrix expand).
+  function undoTask() {
+    const prev = taskUndoStack.value.pop()
+    if (!prev) return
+    taskRedoStack.value.push(tasks.value.map((t) => ({ ...t })))
+    tasks.value = prev
+    void save()
+  }
+
+  function forwardTask() {
+    const next = taskRedoStack.value.pop()
+    if (!next) return
+    taskUndoStack.value.push(tasks.value.map((t) => ({ ...t })))
+    tasks.value = next
+    void save()
+  }
+
+  // Undo/forward over tasklist operations (switch or remove-from-recent).
+  async function undo() {
+    const op = undoStack.value.pop()
+    if (!op) return
+    notice.value = ''
+    taskUndoStack.value = []
+    taskRedoStack.value = []
+    try {
+      if (op.kind === 'switch') {
+        await api.activate(op.from)
+      } else if (op.wasActive) {
+        await api.activate(op.path)
+      } else {
+        await api.readdList(op.path)
+      }
+      redoStack.value.push(op)
+      await refresh()
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
+  }
+
+  async function forward() {
+    const op = redoStack.value.pop()
+    if (!op) return
+    notice.value = ''
+    taskUndoStack.value = []
+    taskRedoStack.value = []
+    try {
+      if (op.kind === 'switch') {
+        await api.activate(op.to)
+      } else {
+        await api.remove(op.path)
+      }
+      undoStack.value.push(op)
+      await refresh()
+    } catch (e) {
+      notice.value = (e as Error).message
+    }
   }
 
   function clearLogs() {
@@ -194,7 +332,7 @@ export function useOrchestrator() {
   return {
     tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError, exiting, exited,
     runs, viewingRun, runLogText,
-    refresh, run, stop, shutdown, activate, remove, save, addTask, addTasks, updateTask, removeTask, clearLogs, onEvent,
+    refresh, run, stop, stopOne, shutdown, activate, remove, reload, newList, save, addTask, addTasks, updateTask, removeTask, undo, forward, undoTask, forwardTask, canUndo, canForward, canUndoTask, canForwardTask, clearLogs, onEvent,
     loadRuns, openRun, closeRun,
   }
 }
