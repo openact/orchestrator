@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +13,107 @@ import (
 
 	"github.com/openact/orchestrator/internal/core"
 )
+
+func TestCreateNamedTasklist(t *testing.T) {
+	for _, tt := range []struct{ name, filename string }{
+		{"Quarterly plan", "Quarterly plan.csv"},
+		{"report.CSV", "report.CSV"},
+		{"  budget.v2  ", "budget.v2.csv"},
+		{"\u9884\u7b97\u8ba1\u5212", "\u9884\u7b97\u8ba1\u5212.csv"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			srv := New(nil, "", nil)
+			srv.SetInputDir(dir)
+			body, err := json.Marshal(map[string]string{"name": tt.name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/lists/new", strings.NewReader(string(body))))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("create status = %d: %s", rec.Code, rec.Body.String())
+			}
+			want := filepath.Join(dir, tt.filename)
+			if srv.ActivePath() != want {
+				t.Fatalf("active path = %q, want %q", srv.ActivePath(), want)
+			}
+			tl, err := core.LoadTasklist(want)
+			if err != nil || len(tl.Tasks) != 0 {
+				t.Fatalf("new tasklist = %+v, %v", tl, err)
+			}
+		})
+	}
+}
+
+func TestCreateNamedTasklistRejectsInvalidNames(t *testing.T) {
+	for _, name := range []string{
+		"", " ", ".", "..", ".csv", `..\outside`, "folder/file", `C:\file`,
+		"bad:name", "bad?name", "bad\nname", "trailing.", "CON", "con.csv", "LPT1.csv",
+		"CONIN$", "CONOUT$",
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			srv := New(nil, "", nil)
+			srv.SetInputDir(dir)
+			body, err := json.Marshal(map[string]string{"name": name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/lists/new", strings.NewReader(string(body))))
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("create status = %d: %s", rec.Code, rec.Body.String())
+			}
+			files, err := os.ReadDir(dir)
+			if err != nil || len(files) != 0 || srv.ActivePath() != "" {
+				t.Fatalf("invalid name created a tasklist: %v, %v", files, err)
+			}
+		})
+	}
+}
+
+func TestCreateNamedTasklistRejectsExistingFile(t *testing.T) {
+	srv, tl := loadedServer(t)
+	srv.SetInputDir(filepath.Dir(tl.Path))
+	before, err := os.ReadFile(tl.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/lists/new", strings.NewReader(`{"name":"tasks"}`)))
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("create status = %d: %s", rec.Code, rec.Body.String())
+	}
+	after, err := os.ReadFile(tl.Path)
+	if err != nil || string(after) != string(before) || srv.ActivePath() != tl.Path || len(srv.bus.Replay()) != 0 {
+		t.Fatal("duplicate name modified the existing file or active list")
+	}
+}
+
+func TestCreateTasklistLegacyRequests(t *testing.T) {
+	dir := t.TempDir()
+	srv := New(nil, "", nil)
+	srv.SetInputDir(dir)
+	for _, name := range []string{"tasklist.csv", "tasklist-2.csv"} {
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/lists/new", strings.NewReader(`{}`)))
+		if rec.Code != http.StatusOK || srv.ActivePath() != filepath.Join(dir, name) {
+			t.Fatalf("legacy create status = %d, path = %q: %s", rec.Code, srv.ActivePath(), rec.Body.String())
+		}
+	}
+}
+
+func TestCreateTasklistRejectsInvalidBody(t *testing.T) {
+	for _, body := range []string{`{"name":`, `{"name":1}`, `[]`, `{"name":"named","path":"other.csv"}`} {
+		srv := New(nil, "", nil)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/lists/new", strings.NewReader(body)))
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("body %q: status = %d: %s", body, rec.Code, rec.Body.String())
+		}
+	}
+}
 
 func loadedServer(t *testing.T) (*Server, *core.Tasklist) {
 	t.Helper()

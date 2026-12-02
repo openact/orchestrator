@@ -153,7 +153,7 @@ go build -ldflags "-s -w -H windowsgui -X main.version=$version" -o orchestrator
 | GET | `/api/lists` | `{active, lists}` |
 | POST | `/api/lists/activate` | 加载并切换任务表（body：`{path}`） |
 | POST | `/api/lists/reload` | 重新从磁盘读取当前任务表（运行中返回 409） |
-| POST | `/api/lists/new` | 新建空任务表（body 可选 `{path}`；默认 `input/tasklist.csv`，已存在则加序号） |
+| POST | `/api/lists/new` | UI 传 `{name}`，在输入目录创建命名 CSV，自动补 `.csv`；非法名称返回 400，重名返回 409，不覆盖文件。兼容旧 `{path}` 和空 body（默认名称自动加序号）；name/path 不可同时提供 |
 | POST | `/api/lists/readd` | 把路径重新加入最近列表（撤销 Remove，body：`{path}`） |
 | DELETE | `/api/lists/remove?path=` | 注销任务表（不删文件；若为当前表则同时清空队列） |
 | GET | `/api/runs` | 运行历史列表（新→旧） |

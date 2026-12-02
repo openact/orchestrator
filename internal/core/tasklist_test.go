@@ -1,12 +1,55 @@
 package core
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestCreateTasklistDoesNotReplaceExistingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "named.csv")
+	want := []byte("existing content")
+	if err := os.WriteFile(path, want, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CreateTasklist(path); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("create error = %v, want file exists", err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("existing file changed: %q, %v", got, err)
+	}
+}
+
+func TestCreateTasklistConcurrent(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "named.csv")
+	results := make(chan error, 2)
+	for range 2 {
+		go func() { results <- CreateTasklist(path) }()
+	}
+	successes, conflicts := 0, 0
+	for range 2 {
+		err := <-results
+		switch {
+		case err == nil:
+			successes++
+		case errors.Is(err, os.ErrExist):
+			conflicts++
+		default:
+			t.Fatal(err)
+		}
+	}
+	if successes != 1 || conflicts != 1 {
+		t.Fatalf("successes = %d, conflicts = %d", successes, conflicts)
+	}
+	tl, err := LoadTasklist(path)
+	if err != nil || len(tl.Tasks) != 0 {
+		t.Fatalf("new tasklist = %+v, %v", tl, err)
+	}
+}
 
 func TestSaveEmptyTasklistHasHeader(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "empty.csv")

@@ -30,7 +30,7 @@ func TasklistBase(path string) string {
 
 // Tasklist is a loaded task file plus its metadata.
 type Tasklist struct {
-	Path    string    // absolute path (canonical key)
+	Path    string // absolute path (canonical key)
 	ModTime time.Time
 	Tasks   []*Task
 }
@@ -120,16 +120,43 @@ func parseTasks(path string) ([]*Task, error) {
 // UTF-8 BOM (so Excel reads non-ASCII text correctly). SourceFile is excluded
 // from the output via its `csv:"-"` tag.
 func SaveTasklist(tasks []*Task, path string) error {
+	data, err := tasklistData(tasks)
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(path, data)
+}
+
+// CreateTasklist creates a header-only CSV without replacing an existing file.
+func CreateTasklist(path string) error {
+	data, err := tasklistData(nil)
+	if err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666)
+	if err != nil {
+		return fmt.Errorf("create tasklist: %w", err)
+	}
+	if _, err := f.Write(data); err != nil {
+		return errors.Join(err, f.Close(), os.Remove(path))
+	}
+	if err := f.Close(); err != nil {
+		return errors.Join(err, os.Remove(path))
+	}
+	return nil
+}
+
+func tasklistData(tasks []*Task) ([]byte, error) {
 	flat := make([]Task, len(tasks))
 	for i, t := range tasks {
 		flat[i] = *t
 	}
 	data, err := csvutil.Marshal(flat)
 	if err != nil {
-		return fmt.Errorf("marshal tasks: %w", err)
+		return nil, fmt.Errorf("marshal tasks: %w", err)
 	}
 	bom := append([]byte{0xEF, 0xBB, 0xBF}, data...)
-	return writeFileAtomic(path, bom)
+	return bom, nil
 }
 
 func writeFileAtomic(path string, data []byte) error {

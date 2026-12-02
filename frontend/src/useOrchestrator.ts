@@ -147,12 +147,20 @@ export function useOrchestrator() {
   }
 
   async function newList() {
+    if (running.value || exiting.value || exited.value) return
+    const entered = window.prompt('New task list name (.csv is optional):', '')
+    if (entered === null) return
+    const name = entered.trim()
+    if (!name) {
+      notice.value = 'Task list name is required.'
+      return
+    }
     const prev = activeList.value
     notice.value = ''
-    taskUndoStack.value = []
-    taskRedoStack.value = []
     try {
-      await api.newList()
+      await api.newList(name)
+      taskUndoStack.value = []
+      taskRedoStack.value = []
       await refresh()
       const to = activeList.value
       if (prev && to && prev !== to) {

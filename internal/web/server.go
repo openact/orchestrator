@@ -6,6 +6,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -413,9 +414,13 @@ func (s *Server) handleListNew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Path string `json:"path"`
+		Path string  `json:"path"`
+		Name *string `json:"name"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && err != io.EOF {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.canEditLocked(w) {
@@ -423,6 +428,22 @@ func (s *Server) handleListNew(w http.ResponseWriter, r *http.Request) {
 	}
 	inputDir := s.inputDir
 	path := body.Path
+	if body.Name != nil {
+		if path != "" {
+			http.Error(w, "provide either name or path, not both", http.StatusBadRequest)
+			return
+		}
+		name, err := tasklistFilename(*body.Name)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if inputDir == "" {
+			http.Error(w, "no input directory configured", http.StatusInternalServerError)
+			return
+		}
+		path = filepath.Join(inputDir, name)
+	}
 	if path == "" {
 		if inputDir == "" {
 			http.Error(w, "no input directory configured", http.StatusInternalServerError)
@@ -452,12 +473,12 @@ func (s *Server) handleListNew(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if _, err := os.Stat(abs); err == nil {
-		http.Error(w, "file already exists: "+abs, http.StatusConflict)
-		return
-	}
-	if err := core.SaveTasklist(nil, abs); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if err := core.CreateTasklist(abs); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			http.Error(w, "file already exists: "+abs, http.StatusConflict)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 		return
 	}
 	tl, err := core.LoadTasklist(abs)
@@ -473,6 +494,34 @@ func (s *Server) handleListNew(w http.ResponseWriter, r *http.Request) {
 	}
 	s.bus.Publish("csvReloaded", map[string]string{"path": tl.Path})
 	writeJSON(w, http.StatusOK, map[string]any{"path": tl.Path, "count": len(tl.Tasks)})
+}
+
+func tasklistFilename(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", fmt.Errorf("task list name is required")
+	}
+	if strings.ContainsAny(name, `<>:"/\|?*`) || strings.HasSuffix(name, ".") {
+		return "", fmt.Errorf("task list name must be a filename, without paths or invalid characters")
+	}
+	for _, r := range name {
+		if r < 32 {
+			return "", fmt.Errorf("task list name cannot contain control characters")
+		}
+	}
+	if !strings.EqualFold(filepath.Ext(name), ".csv") {
+		name += ".csv"
+	}
+	if strings.EqualFold(name, ".csv") {
+		return "", fmt.Errorf("task list name is required before .csv")
+	}
+	base := strings.ToUpper(strings.TrimRight(strings.SplitN(name, ".", 2)[0], " "))
+	if base == "CON" || base == "PRN" || base == "AUX" || base == "NUL" ||
+		base == "CONIN$" || base == "CONOUT$" ||
+		(len(base) == 4 && (strings.HasPrefix(base, "COM") || strings.HasPrefix(base, "LPT")) && base[3] >= '1' && base[3] <= '9') {
+		return "", fmt.Errorf("task list name is reserved by Windows")
+	}
+	return name, nil
 }
 
 // POST /api/lists/readd — re-add a path to the recent list (undo remove).

@@ -59,10 +59,10 @@ export const api = {
     method: 'DELETE',
   }),
   reloadList: () => json<{ path: string; count: number }>('/api/lists/reload', { method: 'POST' }),
-  newList: (path?: string) => json<{ path: string; count: number }>('/api/lists/new', {
+  newList: (name: string) => json<{ path: string; count: number }>('/api/lists/new', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: path || '' }),
+    body: JSON.stringify({ name }),
   }),
   readdList: (path: string) => json<{ path: string }>('/api/lists/readd', {
     method: 'POST',
