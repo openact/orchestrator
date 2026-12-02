@@ -20,20 +20,20 @@ const timers: Record<string, ReturnType<typeof setTimeout>> = {}
 const fields: { key: StringField; label: string; kind: FieldKind; allowMissing?: boolean }[] = [
   { key: 'id', label: 'ID *', kind: 'text' },
   { key: 'task_name', label: 'Task Name *', kind: 'text' },
+  { key: 'depends_on', label: 'Depends On (; separated)', kind: 'text' },
   { key: 'app_path', label: 'App Path *', kind: 'file' },
   { key: 'config_dir', label: 'Config Dir', kind: 'dir' },
   { key: 'input_dir', label: 'Input Dir', kind: 'dir' },
   { key: 'data_dir', label: 'Data Dir', kind: 'dir' },
   { key: 'output_dir', label: 'Output Dir', kind: 'dir', allowMissing: true },
   { key: 'extra_args', label: '魔法参数', kind: 'text' },
-  { key: 'depends_on', label: 'Depends On (; separated)', kind: 'text' },
   { key: 'config_file', label: 'Config File', kind: 'file' },
   { key: 'input_file', label: 'Input File', kind: 'file' },
   { key: 'output_file', label: 'Output File', kind: 'file', allowMissing: true },
   { key: 'task_file', label: 'Task File', kind: 'file' },
 ]
-const basicFields = fields.slice(0, 8)
-const advancedFields = fields.slice(8)
+const basicFields = fields.slice(0, 9)
+const advancedFields = fields.slice(9)
 
 async function checkField(f: { key: StringField; kind: FieldKind }): Promise<boolean> {
   const val = (form[f.key] || '').trim()

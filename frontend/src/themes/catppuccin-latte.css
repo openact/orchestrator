@@ -1,0 +1,20 @@
+/* Catppuccin Latte */
+:root {
+  --bg: #eff1f5;
+  --surface: #ffffff;
+  --surface-2: #e6e9ef;
+  --hover: #f0f3f9;
+  --border: #ccd0da;
+  --primary: #1e66f5;
+  --primary-dark: #1851c4;
+  --primary-soft: #e3ebfd;
+  --success: #40a02b;
+  --success-soft: #e6f0e4;
+  --error: #d20f39;
+  --error-soft: #fbe2e8;
+  --warning: #df8e1d;
+  --warning-soft: #fbeed6;
+  --text: #4c4f69;
+  --text2: #6c6f85;
+  --text3: #9ca0b0;
+}

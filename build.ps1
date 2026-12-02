@@ -2,6 +2,9 @@
 $ErrorActionPreference = "Stop"
 $dir = $PSScriptRoot
 
+# ── 主题（改这里切换，再重新编译）：catppuccin-latte（默认）| rose-pine-dawn ──
+$Theme = "catppuccin-latte"
+
 function Assert-BuildTargetsAvailable {
     foreach ($name in @("orchestrator.exe", "orchestrator-cli.exe", "orchestrator.exe~", "orchestrator-cli.exe~")) {
         $target = Join-Path $dir $name
@@ -25,6 +28,13 @@ try {
     Write-Host "=== Building frontend (Vue3 + Vite) ===" -ForegroundColor Cyan
     Push-Location frontend
     try {
+        # 应用主题：把选中的主题拷贝成 theme.css（style.css 通过 @import 引用它）
+        $themeSrc = Join-Path "src" "themes" "$Theme.css"
+        $themeDst = Join-Path "src" "theme.css"
+        if (-not (Test-Path -LiteralPath $themeSrc)) { throw "Unknown theme '$Theme' (expect: catppuccin-latte | rose-pine-dawn)" }
+        Copy-Item -LiteralPath $themeSrc -Destination $themeDst -Force
+        Write-Host "  Theme: $Theme" -ForegroundColor Cyan
+
         npm install
         if ($LASTEXITCODE -ne 0) { throw "npm install failed ($LASTEXITCODE)" }
         npm run build
