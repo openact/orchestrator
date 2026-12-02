@@ -1,0 +1,37 @@
+════════════════════════════════════════
+  orchestrator  —  2026-12-02 18:12:40
+  Task File : C:\dev\openact\app\orchestrator\input\c321.csv
+════════════════════════════════════════
+
+input: C:\appData\prophetResults\CLIO_C321_Full\Prophet.prw
+input read and opened: 26ms
+table CSVs: starting
+table CSVs: completed in 1.315s
+enums: starting
+enums: completed in 54ms
+constraints: starting
+constraints: completed in 1.044s
+run settings: starting
+run settings: completed in 18ms
+dimensions: starting
+dimensions: completed in 11ms
+variable groups: starting
+variable groups: completed in 64ms
+structures: starting
+structures: completed in 16ms
+sanitized names: starting
+sanitized names: completed in 2ms
+model and LibPivot.csv: starting
+model and LibPivot.csv: completed in 135ms
+Library.csv: starting
+Library.csv: completed in 175ms
+library YAML: starting
+library YAML: completed in 668ms
+catalog: starting
+catalog: completed in 29ms
+lexicon: starting
+lexicon: completed in 801ms
+product Markdown: starting
+product Markdown: completed in 6.914s
+output: C:\appData\C321\pseudo_code\Prophet
+run elapsed: 11.287s

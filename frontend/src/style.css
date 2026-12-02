@@ -68,15 +68,14 @@ h1, h2 { font-size: 14px; font-weight: 650; display: flex; align-items: center; 
 .ctl input[type='number'] { width: 62px; padding: 4px 6px; }
 .progress { margin-left: auto; color: var(--text2); font-size: 11px; font-variant-numeric: tabular-nums; }
 .table-scroll { flex: 1; overflow: auto; min-height: 0; }
-.task-table { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-.col-enabled { width: 76px; }
-.col-stage { width: 60px; }
-.col-id { width: 92px; }
-.col-name { width: 24%; }
-.col-deps { width: 110px; }
-.col-status { width: 118px; }
-.col-duration { width: 90px; }
-.col-actions { width: 124px; }
+.task-table { width: max-content; max-width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
+.task-table td { white-space: nowrap; }
+.task-table .empty { white-space: normal; }
+.task-table .name .cell-title { max-width: 32ch; }
+.task-table .application .cell-title, .task-table .application .cell-detail { max-width: 48ch; }
+.task-table .task-id code, .task-table .deps code { display: block; overflow: hidden; text-overflow: ellipsis; }
+.task-table .task-id code { max-width: 18ch; }
+.task-table .deps code { max-width: 24ch; }
 th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--surface-2); vertical-align: middle; }
 th { background: var(--surface-2); color: var(--text2); font-weight: 600; font-size: 11px; position: sticky; top: 0; z-index: 1; white-space: nowrap; border-bottom-color: var(--border); }
 td { height: 59px; font-size: 12px; }

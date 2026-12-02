@@ -37,7 +37,6 @@ function basename(path: string): string {
 <template>
   <div class="table-scroll">
   <table class="task-table" aria-label="Tasks">
-    <colgroup><col class="col-enabled" /><col class="col-stage" /><col class="col-id" /><col class="col-name" /><col class="col-deps" /><col class="col-app" /><col class="col-status" /><col class="col-duration" /><col class="col-actions" /></colgroup>
     <thead>
       <tr>
         <th scope="col" class="center">Enabled</th>
@@ -58,7 +57,7 @@ function basename(path: string): string {
         <td class="task-id" :title="t.id"><code>{{ t.id }}</code></td>
         <td class="name" :title="t.task_name"><span class="cell-title">{{ t.task_name }}</span></td>
         <td class="deps" :title="t.depends_on"><code>{{ t.depends_on || '—' }}</code></td>
-        <td :title="t.app_path"><span class="cell-title app-name">{{ basename(t.app_path) }}</span><code class="cell-detail">{{ t.app_path }}</code></td>
+        <td class="application" :title="t.app_path"><span class="cell-title app-name">{{ basename(t.app_path) }}</span><code class="cell-detail">{{ t.app_path }}</code></td>
         <td>
           <span v-if="statuses[t.id]" :class="['badge', 'badge-' + statuses[t.id]]">{{ label(statuses[t.id]) }}</span>
           <span v-else class="badge" :class="t.enabled ? 'badge-ready' : 'badge-disabled'">{{ t.enabled ? 'Ready' : 'Disabled' }}</span>
