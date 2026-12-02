@@ -87,7 +87,7 @@ function onStageInput(e: Event) {
 }
 
 function allowsMissing(key: string): boolean {
-  return key === 'output_dir' || key === 'output_file'
+  return key === 'data_dir' || key === 'output_dir' || key === 'output_file'
 }
 
 async function checkField(row: Row): Promise<boolean> {
