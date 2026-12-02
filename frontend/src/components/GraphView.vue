@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Task } from '../types'
+import TaskDetail from './TaskDetail.vue'
 
-const props = defineProps<{ tasks: Task[] }>()
+const props = defineProps<{ tasks: Task[]; statuses: Record<string, string>; disabled?: boolean }>()
+const emit = defineEmits<{ run: [id: string]; edit: [id: string]; remove: [id: string] }>()
 
 const NODE_W = 170
 const NODE_H = 34
@@ -86,31 +88,6 @@ function accentFor(level: number | undefined): string {
 
 const selectedId = ref<string | null>(null)
 const selected = computed(() => props.tasks.find((t) => t.id === selectedId.value) || null)
-
-function rowsOf(t: Task): [string, string][] {
-  return [
-    ['Enabled', t.enabled ? 'Yes' : 'No'],
-    ['Stage', String(t.stage)],
-    ['ID', t.id],
-    ['Task Name', t.task_name],
-    ['Depends On', t.depends_on],
-    ['App Path', t.app_path],
-    ['Config Dir', t.config_dir],
-    ['Input Dir', t.input_dir],
-    ['Data Dir', t.data_dir],
-    ['Output Dir', t.output_dir],
-    ['魔法参数', t.extra_args],
-    ['Config File', t.config_file],
-    ['Input File', t.input_file],
-    ['Output File', t.output_file],
-    ['Task File', t.task_file],
-  ]
-}
-
-const rows = computed(() => (selected.value ? rowsOf(selected.value) : []))
-const mid = computed(() => Math.ceil(rows.value.length / 2))
-const leftRows = computed(() => rows.value.slice(0, mid.value))
-const rightRows = computed(() => rows.value.slice(mid.value))
 </script>
 
 <template>
@@ -131,25 +108,7 @@ const rightRows = computed(() => rows.value.slice(mid.value))
       </div>
     </div>
 
-    <div v-if="selected" class="graph-detail" aria-live="polite">
-      <div class="graph-detail-head">
-        <div><strong>{{ selected.id }}</strong><span>{{ selected.task_name }}</span></div>
-        <button class="sm" @click="selectedId = null">Close</button>
-      </div>
-      <div class="graph-detail-grid">
-        <div class="graph-detail-col">
-          <template v-for="[label, value] in leftRows" :key="label">
-            <span class="graph-detail-label">{{ label }}</span>
-            <span class="graph-detail-value" :class="{ empty: !value }">{{ value || '—' }}</span>
-          </template>
-        </div>
-        <div class="graph-detail-col">
-          <template v-for="[label, value] in rightRows" :key="label">
-            <span class="graph-detail-label">{{ label }}</span>
-            <span class="graph-detail-value" :class="{ empty: !value }">{{ value || '—' }}</span>
-          </template>
-        </div>
-      </div>
-    </div>
+    <TaskDetail v-if="selected" :task="selected" :statuses="statuses" :disabled="disabled"
+      @run="emit('run', $event)" @edit="emit('edit', $event)" @remove="emit('remove', $event)" @close="selectedId = null" />
   </section>
 </template>

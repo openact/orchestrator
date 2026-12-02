@@ -14,6 +14,7 @@ const emit = defineEmits<{
   remove: [index: number]
   toggle: [index: number]
   run: [index: number]
+  select: [index: number]
 }>()
 
 const LABELS: Record<string, string> = {
@@ -51,7 +52,7 @@ function basename(path: string): string {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="(t, i) in tasks" :key="i" :class="{ off: !t.enabled }">
+      <tr v-for="(t, i) in tasks" :key="i" :class="{ off: !t.enabled }" @click="emit('select', i)">
         <td class="center"><input type="checkbox" :checked="t.enabled" :disabled="disabled" :aria-label="'Enable ' + t.task_name" @change="emit('toggle', i)" /></td>
         <td class="stage center" :title="'Stage ' + t.stage"><code>{{ t.stage }}</code></td>
         <td class="task-id" :title="t.id"><code>{{ t.id }}</code></td>
@@ -63,7 +64,7 @@ function basename(path: string): string {
           <span v-else class="badge" :class="t.enabled ? 'badge-ready' : 'badge-disabled'">{{ t.enabled ? 'Ready' : 'Disabled' }}</span>
         </td>
         <td class="dur">{{ durations[t.id] || '—' }}</td>
-        <td class="actions">
+        <td class="actions" @click.stop>
           <div class="action-group">
             <button class="icon-btn run" title="Run this task" :aria-label="'Run ' + t.task_name" :disabled="disabled" @click="emit('run', i)"><Play :size="14" /></button>
             <button class="icon-btn" title="Edit task" :aria-label="'Edit ' + t.task_name" :disabled="disabled" @click="emit('edit', i)"><Pencil :size="14" /></button>
