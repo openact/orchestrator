@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import type { Task } from '../types'
+import { X, Plus } from 'lucide-vue-next'
 
 const props = defineProps<{ tasks: Task[] }>()
 const emit = defineEmits<{ expand: [tasks: Task[]]; cancel: [] }>()
@@ -68,7 +69,7 @@ function expand() {
     <form @submit.prevent="expand">
       <header>
         <div><h2 id="matrix-title">Expand matrix</h2><p>Generate tasks from every combination of dimension values.</p></div>
-        <button type="button" class="icon-btn quiet" aria-label="Close" @click="emit('cancel')">✕</button>
+        <button type="button" class="icon-btn quiet" aria-label="Close" @click="emit('cancel')"><X :size="16" /></button>
       </header>
       <div class="body">
         <div class="field">
@@ -83,10 +84,10 @@ function expand() {
           <div v-for="(d, i) in dims" :key="i" class="dim-row">
             <input v-model="d.name" placeholder="dimension (e.g. scenario)" :aria-label="'Dimension name ' + (i + 1)" />
             <input v-model="d.values" placeholder="values, comma separated (e.g. Base, Bull, Bear)" :aria-label="'Dimension values ' + (i + 1)" />
-            <button type="button" class="icon-btn quiet" aria-label="Remove dimension" @click="removeDim(i)">✕</button>
+            <button type="button" class="icon-btn quiet" aria-label="Remove dimension" @click="removeDim(i)"><X :size="14" /></button>
           </div>
         </div>
-        <button type="button" class="sm" @click="addDim()">＋ Add dimension</button>
+        <button type="button" class="sm" @click="addDim()"><Plus :size="14" /> Add dimension</button>
 
         <p class="preview">Will generate <b>{{ count }}</b> task(s): <code v-if="base">{{ base.id }}_…</code></p>
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>

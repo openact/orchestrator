@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import type { Task } from '../types'
 import { api } from '../api'
+import { X, FolderOpen } from 'lucide-vue-next'
 
 type StringField = 'id' | 'task_name' | 'app_path' | 'output_dir' | 'extra_args' | 'depends_on' | 'config_dir' | 'input_dir' | 'data_dir' | 'config_file' | 'input_file' | 'output_file' | 'task_file'
 type FieldKind = 'text' | 'file' | 'dir'
@@ -105,7 +106,7 @@ async function submit() {
     <form @submit.prevent="submit">
       <header>
         <div><h2 id="modal-title">{{ title }}</h2><p>Changes are saved to the active task list.</p></div>
-        <button type="button" class="icon-btn quiet" aria-label="Close dialog" @click="emit('cancel')">✕</button>
+        <button type="button" class="icon-btn quiet" aria-label="Close dialog" @click="emit('cancel')"><X :size="16" /></button>
       </header>
       <div class="body">
         <label class="chk"><input type="checkbox" v-model="form.enabled" /> Include this task in runs</label>
@@ -119,7 +120,7 @@ async function submit() {
             <label :for="'task-' + f.key">{{ f.label }}</label>
             <div class="input-row">
               <input :id="'task-' + f.key" v-model="form[f.key]" :required="f.label.endsWith('*')" :spellcheck="false" :class="{ path: f.kind !== 'text', invalid: !!fieldErrors[f.key] }" @input="onInput(f)" />
-              <button v-if="f.kind !== 'text'" type="button" :aria-label="'Browse ' + f.label.replace(' *', '')" @click="browse(f.key)">Browse…</button>
+              <button v-if="f.kind !== 'text'" type="button" :aria-label="'Browse ' + f.label.replace(' *', '')" @click="browse(f.key)"><FolderOpen :size="13" /> Browse…</button>
             </div>
             <span v-if="fieldErrors[f.key]" class="field-hint-error">{{ fieldErrors[f.key] }}</span>
           </div>
@@ -131,7 +132,7 @@ async function submit() {
               <label :for="'task-' + f.key">{{ f.label }}</label>
               <div class="input-row">
                 <input :id="'task-' + f.key" v-model="form[f.key]" :spellcheck="false" :class="{ path: true, invalid: !!fieldErrors[f.key] }" @input="onInput(f)" />
-                <button v-if="f.kind !== 'text'" type="button" :aria-label="'Browse ' + f.label" @click="browse(f.key)">Browse…</button>
+                <button v-if="f.kind !== 'text'" type="button" :aria-label="'Browse ' + f.label" @click="browse(f.key)"><FolderOpen :size="13" /> Browse…</button>
               </div>
               <span v-if="fieldErrors[f.key]" class="field-hint-error">{{ fieldErrors[f.key] }}</span>
             </div>

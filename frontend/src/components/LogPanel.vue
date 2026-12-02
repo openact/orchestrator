@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import type { LogLine } from '../types'
+import { Copy, Trash2 } from 'lucide-vue-next'
 
 const props = defineProps<{ logs: LogLine[]; running: boolean }>()
 const emit = defineEmits<{ clear: [] }>()
@@ -43,8 +44,8 @@ async function copyLog() {
       <div class="log-controls">
         <label><input type="checkbox" v-model="errorsOnly" /> Errors only</label>
         <label><input type="checkbox" v-model="autoScroll" /> Auto-scroll</label>
-        <button class="sm" :disabled="visible.length === 0" @click="copyLog()">Copy</button>
-        <button class="sm" :disabled="logs.length === 0" @click="emit('clear'); copyStatus = ''">Clear</button>
+        <button class="sm" :disabled="visible.length === 0" @click="copyLog()"><Copy :size="14" /> Copy</button>
+        <button class="sm" :disabled="logs.length === 0" @click="emit('clear'); copyStatus = ''"><Trash2 :size="14" /> Clear</button>
       </div>
     </div>
     <p v-if="copyStatus" class="copy-status" role="status">{{ copyStatus }}</p>

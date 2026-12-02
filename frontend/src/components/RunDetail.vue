@@ -41,7 +41,7 @@ function fmt(t: string): string {
         <h1 id="detail-title">Run <span class="count">{{ run.total }}</span></h1>
         <p>{{ fmt(run.start) }} · {{ dur(run.durationSecs) }} · <b :class="{ fail: run.failed > 0 }">{{ run.failed }} failed</b><span v-if="run.operator"> · by {{ run.operator }}</span></p>
       </div>
-      <button class="sm" @click="emit('back')">← Back to runs</button>
+      <button class="sm" @click="emit('back')">← Back to history</button>
     </div>
     <div class="timeline">
       <div v-for="[stage, tasks] in stageGroups" :key="stage" class="tl-stage">

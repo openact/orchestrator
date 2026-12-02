@@ -83,7 +83,7 @@ const canvasH = computed(() => {
 <template>
   <section class="card graph-card" aria-labelledby="graph-title">
     <div class="section-head">
-      <div><h1 id="graph-title">Dependencies</h1><p>Flows left → right; an arrow points from a prerequisite to its dependent.</p></div>
+      <div><h1 id="graph-title">Workflow</h1><p>Flows left → right; an arrow points from a prerequisite to its dependent.</p></div>
     </div>
     <div class="graph-scroll">
       <div class="graph-canvas" :style="{ width: canvasW + 'px', height: canvasH + 'px' }">

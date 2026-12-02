@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Task } from '../types'
+import { Play, Pencil, Trash2 } from 'lucide-vue-next'
 
 defineProps<{
   tasks: Task[]
@@ -64,9 +65,9 @@ function basename(path: string): string {
         <td class="dur">{{ durations[t.id] || '—' }}</td>
         <td class="actions">
           <div class="action-group">
-            <button class="icon-btn run" title="Run this task" :aria-label="'Run ' + t.task_name" :disabled="disabled" @click="emit('run', i)">▶</button>
-            <button class="icon-btn" title="Edit task" :aria-label="'Edit ' + t.task_name" :disabled="disabled" @click="emit('edit', i)">✎</button>
-            <button class="icon-btn danger" title="Delete task" :aria-label="'Delete ' + t.task_name" :disabled="disabled" @click="emit('remove', i)">✕</button>
+            <button class="icon-btn run" title="Run this task" :aria-label="'Run ' + t.task_name" :disabled="disabled" @click="emit('run', i)"><Play :size="14" /></button>
+            <button class="icon-btn" title="Edit task" :aria-label="'Edit ' + t.task_name" :disabled="disabled" @click="emit('edit', i)"><Pencil :size="14" /></button>
+            <button class="icon-btn danger" title="Delete task" :aria-label="'Delete ' + t.task_name" :disabled="disabled" @click="emit('remove', i)"><Trash2 :size="14" /></button>
           </div>
         </td>
       </tr>

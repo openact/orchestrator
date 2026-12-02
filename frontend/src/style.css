@@ -1,13 +1,20 @@
 :root {
-  --bg: #f3f5f9;
+  --bg: #f5f6f8;
   --surface: #fff;
+  --surface-2: #f8fafc;
   --border: #e0e6ef;
   --primary: #365fd4;
   --primary-dark: #284ab0;
+  --primary-soft: #edf1ff;
   --success: #18764d;
+  --success-soft: #eaf6ef;
   --error: #be3549;
+  --error-soft: #fdeef1;
+  --warning: #b45309;
+  --warning-soft: #fff7e8;
   --text: #24324b;
   --text2: #68768c;
+  --text3: #98a2b3;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
   --radius: 9px;
   --radius-sm: 6px;
@@ -33,8 +40,8 @@ button.quiet { background: transparent; border-color: transparent; color: var(--
 button.sm { min-height: 28px; padding: 3px 10px; font-size: 12px; }
 button.icon-btn { width: 30px; min-height: 30px; padding: 0; font-size: 16px; }
 button.icon-btn.run { color: var(--primary); }
-button.icon-btn.run:hover:not(:disabled) { background: #edf1ff; border-color: #c8d6f5; }
-:focus-visible { outline: 2px solid #547ce6; outline-offset: 3px; }
+button.icon-btn.run:hover:not(:disabled) { background: var(--primary-soft); border-color: #c8d6f5; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 input[type='checkbox'] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
 input:disabled { cursor: not-allowed; }
 input:not([type='checkbox']), select { border: 1px solid #ccd5e3; border-radius: 6px; background: #fff; padding: 7px 10px; min-height: 34px; }
@@ -50,7 +57,7 @@ code { font-family: Consolas, 'Courier New', monospace; }
 .session-state { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--text2); font-size: 12px; white-space: nowrap; }
 .session-state i { height: 7px; width: 7px; border-radius: 50%; background: #8c9aad; }
 .session-state.active { color: var(--primary); }
-.session-state.active i { background: var(--primary); box-shadow: 0 0 0 3px #e8edff; }
+.session-state.active i { background: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .content { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px 28px; min-height: 0; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 2px 4px #24324b03; }
 .card-file { padding: 14px 18px; flex-shrink: 0; }
@@ -110,10 +117,10 @@ tr.off .cell-title, tr.off .task-id { color: #8b97aa; }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 500; white-space: nowrap; }
 .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .badge-ready { background: #eef2fa; color: #627592; }
-.badge-waiting { background: #fff7e8; color: #b07d1f; }
-.badge-running { background: #edf1ff; color: #365fd4; }
-.badge-done { background: #eaf6ef; color: var(--success); }
-.badge-failed { background: #fdeef1; color: var(--error); }
+.badge-waiting { background: var(--warning-soft); color: var(--warning); }
+.badge-running { background: var(--primary-soft); color: var(--primary); }
+.badge-done { background: var(--success-soft); color: var(--success); }
+.badge-failed { background: var(--error-soft); color: var(--error); }
 .badge-disabled, .badge-stopped, .badge-skipped { background: #f0f2f5; color: #7b8799; }
 .resize-handle { cursor: row-resize; display: flex; align-items: center; justify-content: center; touch-action: none; }
 .resize-handle::after { content: ''; width: 40px; height: 3px; background: #cbd4e3; border-radius: 3px; }

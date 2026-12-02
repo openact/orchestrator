@@ -11,6 +11,7 @@ import RunList from './components/RunList.vue'
 import RunDetail from './components/RunDetail.vue'
 import GraphView from './components/GraphView.vue'
 import MatrixModal from './components/MatrixModal.vue'
+import { Play, Square, Plus, LayoutGrid, Power, ListTodo, Workflow, History } from 'lucide-vue-next'
 
 const orch = useOrchestrator()
 const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, runs, viewingRun, runLogText, refresh, run, stop, shutdown, activate, remove, addTask, addTasks, updateTask, removeTask, clearLogs, onEvent, loadRuns, openRun, closeRun } = orch
@@ -110,13 +111,13 @@ onMounted(refresh)
       <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="brand"><strong>Orchestrator</strong><span>MODEL RUN WORKSPACE</span></div>
       <nav class="view-tabs" aria-label="View">
-        <button :class="{ active: view === 'tasks' }" @click="view = 'tasks'">Tasks</button>
-        <button :class="{ active: view === 'graph' }" @click="view = 'graph'">Graph</button>
-        <button :class="{ active: view === 'runs' }" @click="goRuns()">Runs</button>
+        <button :class="{ active: view === 'tasks' }" @click="view = 'tasks'"><ListTodo :size="14" /> Tasks</button>
+        <button :class="{ active: view === 'graph' }" @click="view = 'graph'"><Workflow :size="14" /> Workflow</button>
+        <button :class="{ active: view === 'runs' }" @click="goRuns()"><History :size="14" /> History</button>
       </nav>
       <span v-if="running" class="in-flight" title="Tasks running or queued">● {{ runningCount }} running · {{ waitingCount }} queued</span>
       <span class="session-state" :class="{ active: running }"><i></i>{{ exited ? 'Exited' : exiting ? 'Exiting' : running ? 'Run in progress' : 'Ready' }}</span>
-      <button class="danger" :disabled="busy" :title="running ? 'Stop the running tasks before exiting' : 'Stop the background service'" @click="shutdown()">Exit program</button>
+      <button class="danger" :disabled="busy" :title="running ? 'Stop the running tasks before exiting' : 'Stop the background service'" @click="shutdown()"><Power :size="14" /> Exit program</button>
     </header>
 
     <main v-if="exited" class="content">
@@ -151,13 +152,13 @@ onMounted(refresh)
           <div class="section-head">
             <div><h1 id="queue-title">Task queue <span class="count">{{ tasks.length }}</span></h1><p>Configure your tasks, then run all enabled models.</p></div>
             <div class="head-btns">
-              <button :disabled="busy" @click="matrixOpen = true">⊞ Matrix</button>
-              <button :disabled="busy" @click="openAdd()">＋ Add Task</button>
+              <button :disabled="busy" @click="matrixOpen = true"><LayoutGrid :size="14" /> Matrix</button>
+              <button :disabled="busy" @click="openAdd()"><Plus :size="14" /> Add Task</button>
             </div>
           </div>
           <form class="runbar" @submit.prevent="run(parallelism, failFast)">
-            <button class="primary" type="submit" :disabled="busy || enabledCount === 0 || !!loadError">▶ Run enabled</button>
-            <button class="stop-btn" type="button" :disabled="!running" @click="stop()">■ Stop</button>
+            <button class="primary" type="submit" :disabled="busy || enabledCount === 0 || !!loadError"><Play :size="14" /> Run enabled</button>
+            <button class="stop-btn" type="button" :disabled="!running" @click="stop()"><Square :size="12" fill="currentColor" /> Stop</button>
             <span class="toolbar-divider" aria-hidden="true"></span>
             <label class="ctl">Parallel jobs <input type="number" v-model.number="parallelism" min="1" max="64" required :disabled="busy" /></label>
             <label class="ctl" title="Stop the run when a task fails"><input type="checkbox" v-model="failFast" :disabled="busy" /> Stop on failure</label>
