@@ -1,20 +1,25 @@
-/* Rosé Pine Dawn */
+/* Catppuccin Latte */
 :root {
-  --bg: #faf4ed;
-  --surface: #fffaf3;
-  --surface-2: #f2e9e1;
-  --hover: #f5f0eb;
-  --border: #e4dcd9;
-  --primary: #907aa9;
-  --primary-dark: #7d6895;
-  --primary-soft: #efeaf6;
-  --success: #286983;
-  --success-soft: #e5eef0;
-  --error: #b4637a;
-  --error-soft: #f6e7ec;
-  --warning: #ea9d34;
-  --warning-soft: #faf0dc;
-  --text: #575279;
-  --text2: #797593;
-  --text3: #9893a5;
+  --bg: #eff1f5;
+  --surface: #ffffff;
+  --surface-2: #e6e9ef;
+  --hover: #f0f3f9;
+  --border: #ccd0da;
+  --primary: #1e66f5;
+  --primary-dark: #1851c4;
+  --primary-soft: #e3ebfd;
+  --success: #40a02b;
+  --success-soft: #e6f0e4;
+  --error: #d20f39;
+  --error-soft: #fbe2e8;
+  --warning: #df8e1d;
+  --warning-soft: #fbeed6;
+  --text: #4c4f69;
+  --text2: #6c6f85;
+  --text3: #9ca0b0;
+  --accent-mauve: #8839ef;
+  --accent-teal: #179299;
+  --accent-peach: #fe640b;
+  --accent-pink: #ea76cb;
+  --accent-sky: #04a5e5;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { Task } from '../types'
 
 const props = defineProps<{ tasks: Task[] }>()
@@ -78,6 +78,39 @@ const canvasH = computed(() => {
   const rows = Math.max(...columns.value.map(([, ts]) => ts.length), 1)
   return rows * ROW_H + 24
 })
+
+const ACCENTS = ['var(--primary)', 'var(--accent-mauve)', 'var(--accent-teal)', 'var(--accent-peach)', 'var(--accent-pink)', 'var(--accent-sky)']
+function accentFor(level: number | undefined): string {
+  return ACCENTS[(level ?? 0) % ACCENTS.length]
+}
+
+const selectedId = ref<string | null>(null)
+const selected = computed(() => props.tasks.find((t) => t.id === selectedId.value) || null)
+
+function rowsOf(t: Task): [string, string][] {
+  return [
+    ['Enabled', t.enabled ? 'Yes' : 'No'],
+    ['Stage', String(t.stage)],
+    ['ID', t.id],
+    ['Task Name', t.task_name],
+    ['Depends On', t.depends_on],
+    ['App Path', t.app_path],
+    ['Config Dir', t.config_dir],
+    ['Input Dir', t.input_dir],
+    ['Data Dir', t.data_dir],
+    ['Output Dir', t.output_dir],
+    ['魔法参数', t.extra_args],
+    ['Config File', t.config_file],
+    ['Input File', t.input_file],
+    ['Output File', t.output_file],
+    ['Task File', t.task_file],
+  ]
+}
+
+const rows = computed(() => (selected.value ? rowsOf(selected.value) : []))
+const mid = computed(() => Math.ceil(rows.value.length / 2))
+const leftRows = computed(() => rows.value.slice(0, mid.value))
+const rightRows = computed(() => rows.value.slice(mid.value))
 </script>
 
 <template>
@@ -90,8 +123,31 @@ const canvasH = computed(() => {
         <svg class="graph-svg" :width="canvasW" :height="canvasH">
           <line v-for="(e, i) in edges" :key="'e' + i" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" class="graph-edge" />
         </svg>
-        <div v-for="t in tasks" :key="t.id" class="graph-node" :class="{ off: !t.enabled }" :style="{ left: (pos.get(t.id)?.x || 0) + 'px', top: (pos.get(t.id)?.y || 0) + 'px', width: NODE_W + 'px' }">
-          <code>{{ t.id }}</code><span>{{ t.task_name }}</span>
+        <div v-for="t in tasks" :key="t.id" class="graph-node" :class="{ off: !t.enabled, active: selectedId === t.id }" role="button" tabindex="0"
+          :style="{ left: (pos.get(t.id)?.x || 0) + 'px', top: (pos.get(t.id)?.y || 0) + 'px', width: NODE_W + 'px', borderLeftColor: accentFor(levels.get(t.id)) }"
+          @click="selectedId = t.id" @keydown.enter="selectedId = t.id" @keydown.space.prevent="selectedId = t.id">
+          <code :style="{ color: accentFor(levels.get(t.id)) }">{{ t.id }}</code><span>{{ t.task_name }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="selected" class="graph-detail" aria-live="polite">
+      <div class="graph-detail-head">
+        <div><strong>{{ selected.id }}</strong><span>{{ selected.task_name }}</span></div>
+        <button class="sm" @click="selectedId = null">Close</button>
+      </div>
+      <div class="graph-detail-grid">
+        <div class="graph-detail-col">
+          <template v-for="[label, value] in leftRows" :key="label">
+            <span class="graph-detail-label">{{ label }}</span>
+            <span class="graph-detail-value" :class="{ empty: !value }">{{ value || '—' }}</span>
+          </template>
+        </div>
+        <div class="graph-detail-col">
+          <template v-for="[label, value] in rightRows" :key="label">
+            <span class="graph-detail-label">{{ label }}</span>
+            <span class="graph-detail-value" :class="{ empty: !value }">{{ value || '—' }}</span>
+          </template>
         </div>
       </div>
     </div>
