@@ -4,6 +4,7 @@
 *.out
 
 # runtime output
+.work/
 log/
 output/
 outputs/
