@@ -8,102 +8,6 @@ import (
 	"time"
 )
 
-func TestMigratedLegacyLogs(t *testing.T) {
-	dir := t.TempDir()
-	legacy := filepath.Join(dir, "output")
-	logPath := filepath.Join(legacy, "20261201", "old.log")
-	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(logPath, []byte("legacy log"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(legacy, "runs"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	data, err := json.Marshal(&Record{ID: "legacy", LogFile: logPath})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(legacy, "runs", "legacy.json"), data, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	migrated := filepath.Join(dir, ".work")
-	if err := os.Rename(legacy, migrated); err != nil {
-		t.Fatal(err)
-	}
-	s := Open(migrated)
-	record, err := s.Get("legacy")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := filepath.Join(migrated, "20261201", "old.log")
-	if record.LogFile != want {
-		t.Fatalf("migrated log = %q, want %q", record.LogFile, want)
-	}
-	if got, err := os.ReadFile(record.LogFile); err != nil || string(got) != "legacy log" {
-		t.Fatalf("read migrated log = %q, %v", got, err)
-	}
-	list, err := s.List()
-	if err != nil || len(list) != 1 || list[0].LogFile != want {
-		t.Fatalf("list = %+v, %v", list, err)
-	}
-}
-
-func TestSaveStoresPortableLogPath(t *testing.T) {
-	dir := t.TempDir()
-	old := filepath.Join(dir, "output")
-	record := &Record{ID: "portable", LogFile: filepath.Join(old, "day", "run.log")}
-	originalPath := record.LogFile
-	if err := Open(old).Save(record); err != nil {
-		t.Fatal(err)
-	}
-	if record.LogFile != originalPath {
-		t.Fatal("saving mutated the caller's record")
-	}
-	b, err := os.ReadFile(filepath.Join(old, "runs", record.ID+".json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var stored Record
-	if err := json.Unmarshal(b, &stored); err != nil {
-		t.Fatal(err)
-	}
-	if stored.LogFile != filepath.Join("day", "run.log") {
-		t.Fatalf("persisted log path is not relative: %q", stored.LogFile)
-	}
-	moved := filepath.Join(dir, "custom")
-	if err := os.Rename(old, moved); err != nil {
-		t.Fatal(err)
-	}
-	got, err := Open(moved).Get(record.ID)
-	if err != nil || got.LogFile != filepath.Join(moved, "day", "run.log") {
-		t.Fatalf("relocated record = %+v, %v", got, err)
-	}
-}
-
-func TestLegacyLogResolutionPreservesOtherPaths(t *testing.T) {
-	dir := t.TempDir()
-	s := Open(filepath.Join(dir, ".work"))
-	existing := filepath.Join(dir, "output", "existing.log")
-	if err := os.MkdirAll(filepath.Dir(existing), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(existing, []byte("original"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	for _, path := range []string{
-		existing,
-		filepath.Join(dir, "output-other", "missing.log"),
-		filepath.Join(dir, "external", "missing.log"),
-		"",
-	} {
-		if got := s.resolveLogPath(path); got != path {
-			t.Errorf("resolveLogPath(%q) = %q", path, got)
-		}
-	}
-}
-
 func TestStoreRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	s := Open(dir)
@@ -114,7 +18,6 @@ func TestStoreRoundTrip(t *testing.T) {
 		End:      start.Add(time.Second),
 		Duration: 1,
 		Tasklist: `C:\lists\a.csv`,
-		LogFile:  `C:\out\a.log`,
 		Total:    2,
 		Failed:   1,
 		Tasks: []Task{
@@ -132,6 +35,9 @@ func TestStoreRoundTrip(t *testing.T) {
 	if got.Total != 2 || got.Failed != 1 || len(got.Tasks) != 2 || got.Tasks[1].Status != "failed" {
 		t.Fatalf("get = %+v", got)
 	}
+	if want := filepath.Join(dir, "runs", r.ID, "log.txt"); got.LogFile != want {
+		t.Fatalf("LogFile = %q, want %q", got.LogFile, want)
+	}
 	list, err := s.List()
 	if err != nil {
 		t.Fatal(err)
@@ -139,8 +45,61 @@ func TestStoreRoundTrip(t *testing.T) {
 	if len(list) != 1 || list[0].ID != r.ID {
 		t.Fatalf("list = %+v", list)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "runs", r.ID+".json")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "runs", r.ID, "record.json")); err != nil {
 		t.Fatalf("record file: %v", err)
+	}
+}
+
+func TestDelete(t *testing.T) {
+	dir := t.TempDir()
+	s := Open(dir)
+	if err := s.Save(&Record{ID: "a", Start: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "runs", "a", "log.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete("a"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "runs", "a")); !os.IsNotExist(err) {
+		t.Fatalf("run dir should be removed: %v", err)
+	}
+}
+
+func TestMigrate(t *testing.T) {
+	dir := t.TempDir()
+	s := Open(dir)
+	if err := os.MkdirAll(filepath.Join(dir, "runs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	legacyLog := filepath.Join(dir, "20261201", "old.log")
+	if err := os.MkdirAll(filepath.Dir(legacyLog), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacyLog, []byte("legacy log"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Legacy record: flat runs/<id>.json, relative LogFile (relative to .work).
+	data, err := json.Marshal(&Record{ID: "legacy", Start: time.Now(), LogFile: filepath.Join("20261201", "old.log")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "runs", "legacy.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "runs", "legacy.json")); !os.IsNotExist(err) {
+		t.Fatalf("legacy flat record should be removed: %v", err)
+	}
+	rec, err := s.Get("legacy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(rec.LogFile); err != nil || string(got) != "legacy log" {
+		t.Fatalf("migrated log = %q, %v", got, err)
 	}
 }
 

@@ -192,7 +192,8 @@ func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeo
 	}
 	fmt.Println(strings.Repeat("=", 60))
 
-	runLog := openRunLog(paths.OutputDir, csvPath)
+	runID := time.Now().Format("20060102T150405.000")
+	runLog := openRunLog(paths.OutputDir, runID)
 	if runLog != nil {
 		defer runLog.Close()
 	}
@@ -238,8 +239,8 @@ func headless(paths *cli.ResolvedPaths, runIDs, tasklist string, jobs int, timeo
 	fmt.Println("✅ all tasks completed")
 }
 
-func openRunLog(outputDir, csvPath string) *os.File {
-	f, err := logfile.Open(outputDir, core.TasklistBase(csvPath), time.Now(), csvPath)
+func openRunLog(outputDir, runID string) *os.File {
+	f, err := logfile.Open(outputDir, runID, time.Now())
 	if err != nil {
 		fmt.Printf("⚠️  could not open log file: %v\n", err)
 		return nil

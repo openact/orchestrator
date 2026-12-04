@@ -12,6 +12,11 @@ async function text(url: string): Promise<string> {
   return r.text()
 }
 
+async function del(url: string): Promise<void> {
+  const r = await fetch(url, { method: 'DELETE' })
+  if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`)
+}
+
 function qs(params: Record<string, string>): string {
   const u = new URLSearchParams()
   for (const k of Object.keys(params)) {
@@ -74,4 +79,5 @@ export const api = {
   validatePath: (path: string, kind: 'dir' | 'file', mustExist = true) => json<{ ok: boolean; error: string }>('/api/validate-path' + qs({ path, kind, mustExist: mustExist ? '' : 'false' })),
   runs: () => json<RunRecord[]>('/api/runs'),
   runLog: (id: string) => text('/api/runs/log?id=' + encodeURIComponent(id)),
+  runDelete: (id: string) => del('/api/runs?id=' + encodeURIComponent(id)),
 }

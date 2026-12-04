@@ -15,7 +15,7 @@ import MatrixModal from './components/MatrixModal.vue'
 import { Play, Square, Plus, LayoutGrid, Power, History, ScrollText, Undo2, Redo2 } from 'lucide-vue-next'
 
 const orch = useOrchestrator()
-const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, runs, viewingRun, runLogText, refresh, run, stop, stopOne, shutdown, activate, remove, reload, newList, undo, forward, undoTask, forwardTask, canUndo, canForward, canUndoTask, canForwardTask, addTask, addTasks, updateTask, removeTask, clearLogs, onEvent, loadRuns, openRun, closeRun } = orch
+const { running, tasks, lists, activeList, statuses, durations, logs, progress, notice, loadError, exiting, exited, runs, viewingRun, runLogText, refresh, run, stop, stopOne, shutdown, activate, remove, reload, newList, undo, forward, undoTask, forwardTask, canUndo, canForward, canUndoTask, canForwardTask, addTask, addTasks, updateTask, removeTask, clearLogs, onEvent, loadRuns, openRun, closeRun, deleteRun } = orch
 const busy = computed(() => running.value || exiting.value || exited.value)
 
 const parallelism = ref(1)
@@ -98,6 +98,10 @@ function viewRun(rec: RunRecord) {
   view.value = 'run-detail'
   void openRun(rec)
 }
+function deleteRunRec(rec: RunRecord) {
+  if (!window.confirm('Delete this run? Its record and log will be removed.')) return
+  void deleteRun(rec.id)
+}
 function backToHistory() {
   closeRun()
   view.value = 'history'
@@ -137,7 +141,7 @@ onMounted(refresh)
       <div class="notice" role="status">Orchestrator is shutting down. You can close this tab.</div>
     </main>
     <main v-else-if="view === 'history'" class="content">
-      <RunList :runs="runs" @open="viewRun" />
+      <RunList :runs="runs" @open="viewRun" @remove="deleteRunRec" @refresh="loadRuns" />
     </main>
     <main v-else-if="view === 'run-detail' && viewingRun" class="content">
       <RunDetail :run="viewingRun" :log="runLogText" @back="backToHistory" />

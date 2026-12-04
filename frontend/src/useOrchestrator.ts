@@ -277,6 +277,15 @@ export function useOrchestrator() {
     }
   }
 
+  async function deleteRun(id: string) {
+    try {
+      await api.runDelete(id)
+      await loadRuns()
+    } catch (e) {
+      notice.value = 'delete run failed: ' + (e as Error).message
+    }
+  }
+
   async function openRun(rec: RunRecord) {
     viewingRun.value = rec
     runLogText.value = ''
@@ -341,6 +350,6 @@ export function useOrchestrator() {
     tasks, lists, activeList, running, statuses, durations, logs, progress, notice, loadError, exiting, exited,
     runs, viewingRun, runLogText,
     refresh, run, stop, stopOne, shutdown, activate, remove, reload, newList, save, addTask, addTasks, updateTask, removeTask, undo, forward, undoTask, forwardTask, canUndo, canForward, canUndoTask, canForwardTask, clearLogs, onEvent,
-    loadRuns, openRun, closeRun,
+    loadRuns, openRun, closeRun, deleteRun,
   }
 }

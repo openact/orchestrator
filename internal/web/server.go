@@ -64,6 +64,9 @@ func New(tasks []*core.Task, outputDir string, registry *store.Registry) *Server
 	}
 	if outputDir != "" {
 		s.runs = runlog.Open(outputDir)
+		if err := s.runs.Migrate(); err != nil {
+			log.Printf("migrate run history: %v", err)
+		}
 	}
 	return s
 }
@@ -611,22 +614,34 @@ func (s *Server) handleValidatePath(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": ok, "error": reason})
 }
 
-// GET /api/runs — list recorded runs, newest first.
+// handleRuns serves the recorded run list (GET) and run deletion (DELETE).
 func (s *Server) handleRuns(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
+	switch r.Method {
+	case http.MethodGet:
+		if s.runs == nil {
+			writeJSON(w, http.StatusOK, []runlog.Record{})
+			return
+		}
+		records, err := s.runs.List()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, http.StatusOK, records)
+	case http.MethodDelete:
+		id := r.URL.Query().Get("id")
+		if id == "" || s.runs == nil {
+			http.Error(w, "id required", http.StatusBadRequest)
+			return
+		}
+		if err := s.runs.Delete(id); err != nil {
+			http.Error(w, "run not found", http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
 	}
-	if s.runs == nil {
-		writeJSON(w, http.StatusOK, []runlog.Record{})
-		return
-	}
-	records, err := s.runs.List()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	writeJSON(w, http.StatusOK, records)
 }
 
 // GET /api/runs/log?id=... — the recorded run's log file content.
@@ -749,7 +764,8 @@ func (s *Server) runTasks(ctx context.Context, cancel context.CancelFunc, tasks 
 	}()
 
 	runStart := time.Now()
-	runLog := s.openRunLog(tasks)
+	runID := runStart.Format("20060102T150405.000")
+	runLog := s.openRunLog(runID)
 	if runLog != nil {
 		defer runLog.Close()
 		s.bus.Publish("logfile", map[string]any{"path": runLog.Name()})
@@ -964,14 +980,13 @@ func (w *logWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// openRunLog lazily opens a run log file. It returns nil when logging is
-// disabled (empty outputDir) or the file cannot be opened.
-func (s *Server) openRunLog(tasks []*core.Task) *os.File {
+// openRunLog lazily opens the run log file runs/<runID>/log.txt. It returns
+// nil when logging is disabled (empty outputDir) or the file cannot be opened.
+func (s *Server) openRunLog(runID string) *os.File {
 	if s.outputDir == "" {
 		return nil
 	}
-	src := tasklistPath(tasks)
-	f, err := logfile.Open(s.outputDir, core.TasklistBase(src), time.Now(), src)
+	f, err := logfile.Open(s.outputDir, runID, time.Now())
 	if err != nil {
 		log.Printf("open run log: %v", err)
 		return nil
